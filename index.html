@@ -109,7 +109,9 @@ textarea.inp{min-height:96px;resize:vertical}
 /* ugrađeni način */
 .emb .topbar,.emb #tabs{display:none!important}
 .emb #main{padding-top:14px;padding-bottom:28px}
-.emb,.emb body{overscroll-behavior:contain}
+/* iOS: iframe se ne smije sam skrolati (zaglavi); skrola se unutarnji #main */
+html.emb,.emb body{height:100%;overflow:hidden;overscroll-behavior:none}
+.emb #main{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* iOS: polja za datum ne smiju izlaziti iz okvira */
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
@@ -210,7 +212,7 @@ const GROUPS=['Online coaching','Individualni – 2x tjedno','Individualni – 3
 const grp=x=>{if(x.g)return x.g;const i=String(x.id),m=i.match(/^in(\d)_/);return /^on/.test(i)?GROUPS[0]:m?'Individualni – '+m[1]+'x tjedno':i=='hib'?'Hibridni':'Ostalo'};
 const catOpts=(none)=>{const cs=S.cat.filter(x=>x.a);return(none?[['','Bez paketa']]:[]).concat(GROUPS.map(g=>({g,o:cs.filter(x=>grp(x)==g).sort((a,b)=>a.d-b.d).map(x=>[x.id,x.n+' ('+eur(x.p)+')'])})).filter(g=>g.o.length))};
 const NAV=[['dash','Pregled','layout-dashboard'],['cl','Klijenti','users'],['cal','Kalendar','calendar-days'],['fin','Financije','wallet'],['cat','Paketi','package']];
-function go(v,id){if(LOCK)return;V=v;SEL=id||null;scrollTo(0,0);render()}
+function go(v,id){if(LOCK)return;V=v;SEL=id||null;scrollTo(0,0);render();const mm=document.getElementById('main');if(mm)mm.scrollTop=0}
 /* ugrađeno u K-FIT aplikaciju (trenerski dio): bez vlastite trake, prima naredbe od roditelja */
 const EMB=new URLSearchParams(location.search).has('embed');
 if(EMB){const q=new URLSearchParams(location.search);V=q.get('v')||'dash';SEL=q.get('id')||null;document.documentElement.classList.add('emb');
