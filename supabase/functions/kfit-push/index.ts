@@ -92,12 +92,17 @@ Deno.serve(async (req) => {
 
       if (force === 9 && ptx && !doneToday) msgs.push({ title: 'Danas je trening', body: `${ptx}. Sretno, javi kako je prošlo!`, tag: 'trening' });
       if (force === 18) {
-        const water = +(logs.find((l: any) => l.kind === 'water' && l.day === t)?.data?.ml || 0), steps = logs.find((l: any) => l.kind === 'steps' && l.day === t);
-        const food = logs.find((l: any) => l.kind === 'food' && l.day === t), hasFood = ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
-        const miss = [prog.water && water < +prog.water ? 'vodu' : '', prog.steps && !steps ? 'korake' : '', hasFood && !food ? 'prehranu' : ''].filter(Boolean);
-        const list = miss.length > 1 ? miss.slice(0, -1).join(', ') + ' i ' + miss[miss.length - 1] : miss[0];
-        if (ptx && !doneToday) msgs.push({ title: 'Trening te još čeka', body: `${ptx} je danas na planu.${list ? ' Upiši i ' + list + '.' : ''}`, tag: 'vecer' });
-        else if (list) msgs.push({ title: 'Kasniš s unosom', body: `Još nisi upisao ${list} za danas. Treba ti pola minute.`, tag: 'vecer' });
+        const goal = +prog.water || 3000, water = +(logs.find((l: any) => l.kind === 'water' && l.day === t)?.data?.ml || 0);
+        const steps = logs.find((l: any) => l.kind === 'steps' && l.day === t), food = logs.find((l: any) => l.kind === 'food' && l.day === t);
+        const hasFood = ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
+        const L = (ml: number) => (Math.ceil(ml / 100) / 10).toLocaleString('hr-HR') + ' l';
+        const none = [water === 0 ? 'vodu' : '', prog.steps && !steps ? 'korake' : '', hasFood && !food ? 'prehranu' : ''].filter(Boolean);
+        const list = none.length > 1 ? none.slice(0, -1).join(', ') + ' i ' + none[none.length - 1] : none[0];
+        const left = water > 0 && water < goal ? goal - water : 0;
+        const drink = left ? `Do cilja ti fali još ${L(left)} vode, ne zaboravi piti.` : '';
+        if (ptx && !doneToday) msgs.push({ title: 'Trening te još čeka', body: [`${ptx} je danas na planu.`, list ? `Upiši i ${list}.` : '', drink].filter(Boolean).join(' '), tag: 'vecer' });
+        else if (list) msgs.push({ title: 'Bliži se kraj dana', body: [`Za danas još nema upisa za ${list}.`, drink].filter(Boolean).join(' '), tag: 'vecer' });
+        else if (left) msgs.push({ title: 'Ne zaboravi vodu', body: `Bliži se kraj dana. Do cilja ti fali još ${L(left)}, popij još koju čašu.`, tag: 'vecer' });
       }
       if (force === 10 && Z.wd === 6 && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
         msgs.push({ title: 'Isplaniraj tjedan', body: 'Odaberi dane za treninge sljedeći tjedan. Traje 20 sekundi.', tag: 'plan' });
