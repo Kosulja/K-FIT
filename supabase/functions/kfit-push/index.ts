@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
     subs.forEach((s: any) => (byC[s.client_id] ||= []).push(s));
     if (body.dry && body.cid) byC[body.cid] ||= [];
     let sent = 0; const dry: any[] = [];
+    delete byC['__coach'];
     for (const cid of Object.keys(byC)) {
       const until = await rpc('kfit_until', { cid });
       if (!until) continue; // paket istekao: bez obavijesti
@@ -133,12 +134,60 @@ Deno.serve(async (req) => {
         if (parts.length) msgs.push({ title, body: parts.join(' '), tag: 'vecer' });
         else if (doneToday || !ptx) msgs.push({ title: 'Svaka čast!', body: doneToday ? 'Trening odrađen i svi današnji ciljevi ispunjeni. Tako se gradi rezultat.' : 'Svi današnji ciljevi su ispunjeni. Tako se gradi rezultat.', tag: 'vecer' });
       }
+      // nedjelja 20 h: tjedni sažetak, samo ono što je dobro + poticaj
+      if (force === 20 && Z.wd === 6) {
+        const days = Array.from({ length: 7 }, (_, i) => addD(Z.mon, i));
+        const Wk = logs.filter((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= t);
+        const planned = days.reduce((a, d) => a + plannedOn(d, prog, logs).length, 0);
+        const on = (k: string, d: string) => logs.find((l: any) => l.kind === k && l.day === d)?.data;
+        const wDays = days.filter((d) => +(on('water', d)?.ml || 0) >= W.goal).length;
+        const pG = (d: string) => +((Wk.some((l: any) => l.day === d) || plannedOn(d, prog, logs).length) ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
+        const pDays = hasFood ? days.filter((d) => { const g = pG(d), f = on('food', d); return g && f && +f.p >= g * 0.9; }).length : 0;
+        const prs = Wk.reduce((a: number, l: any) => a + (l.data?.prs || []).length, 0);
+        const wt = logs.filter((l: any) => l.kind === 'weight').sort((a: any, b: any) => a.day.localeCompare(b.day));
+        const now = [...wt].reverse().find((l: any) => l.day >= Z.mon), before = [...wt].reverse().find((l: any) => l.day < Z.mon);
+        const bits = [planned && Wk.length >= planned ? `svi treninzi odrađeni (${Wk.length}/${planned})` : Wk.length ? `${Wk.length} ${Wk.length === 1 ? 'trening odrađen' : Wk.length < 5 ? 'treninga odrađena' : 'treninga odrađeno'}` : ''];
+        if (wDays >= 4) bits.push(`cilj vode ${wDays} od 7 dana`);
+        if (pDays >= 4) bits.push(`proteini ${pDays} od 7 dana`);
+        if (prs) bits.push(`${prs} ${prs === 1 ? 'novi rekord' : prs < 5 ? 'nova rekorda' : 'novih rekorda'}`);
+        if (now && before) { const dk = Math.round((+now.data.kg - +before.data.kg) * 10) / 10; bits.push(`kilaža ${(+now.data.kg).toLocaleString('hr-HR')} kg (${dk > 0 ? '+' : ''}${dk.toLocaleString('hr-HR')})`); }
+        const b2 = bits.filter(Boolean);
+        const end = planned && Wk.length >= planned ? 'Tjedan za pet, samo tako nastavi!' : Wk.length ? 'Dobar posao, sljedeći tjedan još jače.' : 'Novi tjedan je nova prilika, krećemo zajedno.';
+        msgs.push({ title: 'Tvoj tjedan', body: (b2.length ? b2.join(', ').replace(/^./, (c) => c.toUpperCase()) + '. ' : '') + end, tag: 'tjedan' });
+      }
       if (force === 10 && Z.wd === 6 && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
         msgs.push({ title: 'Isplaniraj tjedan', body: 'Odaberi dane za treninge sljedeći tjedan. Traje 20 sekundi.', tag: 'plan' });
       if (force === 10) { const d = daysBetween(t, until); if (d === 7 || d === 1) msgs.push({ title: d === 1 ? 'Paket ističe sutra' : 'Paket ističe za tjedan dana', body: 'Ako želiš nastaviti, javi se treneru i idemo dalje bez pauze.', tag: 'paket' }); }
 
       if (body.dry) { (dry as any[]).push({ cid, msgs }); continue; }
       for (const m of msgs) sent += await send(byC[cid], m);
+    }
+    // 8 h: jutarnji pregled za trenera
+    if (force === 8) {
+      const links = await q('kfit_links?select=client_id');
+      const ids = [...new Set(links.map((l: any) => l.client_id))] as string[];
+      const y = addD(Z.today, -1), done: string[] = [], quiet: string[] = [], exp: string[] = [];
+      for (const cid of ids) {
+        const until = await rpc('kfit_until', { cid });
+        if (!until) continue;
+        const [C, Lg] = await Promise.all([
+          q(`kdocs?col=eq.clients&id=eq.${encodeURIComponent(cid)}&select=data`),
+          q(`kfit_logs?client_id=eq.${encodeURIComponent(cid)}&kind=neq.settings&kind=neq.plan&day=gte.${addD(Z.today, -14)}&select=kind,day&order=day.desc`),
+        ]);
+        const nm = C[0]?.data?.f || 'Klijent';
+        if (Lg.some((l: any) => l.kind === 'workout' && l.day === y)) done.push(nm);
+        const last = Lg[0]?.day, gap = last ? daysBetween(last, Z.today) : 99;
+        if (gap >= 3) quiet.push(`${nm} (${gap > 14 ? '2+ tjedna' : gap + ' dana'} bez upisa)`);
+        const d = daysBetween(Z.today, until);
+        if (d <= 7) exp.push(d <= 0 ? `${nm} danas` : `${nm} za ${d} ${d === 1 ? "dan" : "dana"}`);
+      }
+      const un = (await q('kfit_msgs?from_coach=eq.false&read_at=is.null&select=id')).length;
+      const p = [done.length ? `Jučer trenirali: ${done.join(', ')}.` : '', quiet.length ? `Dobro bi došla poruka: ${quiet.join(', ')}.` : '', exp.length ? `Paket ističe: ${exp.join(', ')}.` : '', un ? `${un} ${un === 1 ? 'nepročitana poruka' : 'nepročitane poruke'}.` : ''].filter(Boolean);
+      if (p.length) {
+        const m = { title: 'Jutarnji pregled', body: p.join(' '), tag: 'coach' };
+        if (body.dry) dry.push({ cid: '__coach', msgs: [m] });
+        else sent += await send(await q('kfit_push?client_id=eq.__coach&select=endpoint,sub'), m);
+      }
     }
     return new Response(JSON.stringify({ hour: force, clients: Object.keys(byC).length, sent, ...(body.dry ? { dry } : {}) }), { headers: { 'Content-Type': 'application/json' } });
   } catch (e) {

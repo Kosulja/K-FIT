@@ -93,13 +93,13 @@ function badgeM(key){const[L,prog]=window.BADGES_L||[LOGS,PROG],B=badges(L,prog)
  const o=sheet(`<div class="stack">${sheetHd(head)}<p class="s mute">Trenutno: <b style="color:var(--ink)">${list[0].v?esc(cur):'još nema upisa'}</b></p>
 <div class="list">${list.map(b=>`<div class="row" style="gap:12px">${medal(b)}<div style="flex:1;min-width:0"><div class="b">${esc(b.t)}${b.cat?` <span class="xs mute">· ${TIERN[b.tier]}</span>`:''}</div><div class="xs mute">${esc(b.d)}</div>${b.on?'':`<div class="bar" style="height:5px;margin-top:6px"><i style="width:${b.p*100}%"></i></div>`}</div>${b.on&&ROLE!='coach'?`<button class="btn sm ghost" onclick="shareBadge('${b.id}')">${I('share','sm')} Podijeli</button>`:b.on?I('check'):''}</div>`).join('')}</div></div>`)}
 /* slika za Instagram story (1080×1920) */
-async function shareBadge(id){const b=badges().find(x=>x.id==id);if(!b)return;const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+async function shareBadge(id,ov){const b=ov||badges().find(x=>x.id==id);if(!b)return;const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  try{await Promise.all(['400 120px Michroma','italic 400 120px Amiri','600 44px "Hanken Grotesk"','500 46px "Hanken Grotesk"'].map(f=>document.fonts.load(f)))}catch(e){}
  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#141311');bg.addColorStop(1,'#060605');x.fillStyle=bg;x.fillRect(0,0,W,H);
  const gl=x.createRadialGradient(W/2,760,40,W/2,760,560);gl.addColorStop(0,'rgba(214,178,94,.28)');gl.addColorStop(1,'rgba(214,178,94,0)');x.fillStyle=gl;x.fillRect(0,0,W,H);
  const gold=x.createLinearGradient(0,0,W,0);gold.addColorStop(0,'#a77f28');gold.addColorStop(.5,'#f0d896');gold.addColorStop(1,'#b8902f');
  x.textAlign='center';x.fillStyle='#f1eee6';x.font='400 70px Michroma,sans-serif';x.letterSpacing='18px';x.fillText('K-FIT',W/2,200);x.letterSpacing='0px';
- x.fillStyle='#9d9a90';x.font='600 40px "Hanken Grotesk",sans-serif';x.fillText('NOVA ZNAČKA',W/2,330);
+ x.fillStyle='#9d9a90';x.font='600 40px "Hanken Grotesk",sans-serif';x.fillText(b.lbl||'NOVA ZNAČKA',W/2,330);
  const cx=W/2,cy=760,R=250;x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle='#1b1a17';x.fill();x.lineWidth=18;x.strokeStyle=b.cat?TIERC[b.tier]:'#d6b25e';x.stroke();
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="260" height="260" fill="none" stroke="#e9cf83" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${P[b.ic]||''}</svg>`;
  await new Promise(r=>{const im=new Image();im.onload=()=>{x.drawImage(im,cx-130,cy-130,260,260);r()};im.onerror=r;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
@@ -107,7 +107,7 @@ async function shareBadge(id){const b=badges().find(x=>x.id==id);if(!b)return;co
  x.fillStyle='#d9d6cc';x.font='500 46px "Hanken Grotesk",sans-serif';const words=b.d.split(' ');let line='',y=1260;words.forEach(w=>{if(x.measureText(line+w).width>W-200){x.fillText(line.trim(),W/2,y);line='';y+=62}line+=w+' '});x.fillText(line.trim(),W/2,y);
  if(b.cat){x.fillStyle='#9d9a90';x.font='600 38px "Hanken Grotesk",sans-serif';x.fillText(b.ct+' · '+TIERN[b.tier],W/2,y+90)}
  x.fillStyle='#9d9a90';x.font='600 40px "Hanken Grotesk",sans-serif';x.fillText('Online coaching · @kosulja98',W/2,H-150);
- const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],'k-fit-znacka.png',{type:'image/png'});
+ const blob=await new Promise(r=>c.toBlob(r,'image/png')),file=new File([blob],b.lbl?'k-fit-rekord.png':'k-fit-znacka.png',{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'K-FIT značka'})}catch(e){}return}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='k-fit-znacka.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Slika je spremljena.')}
 
@@ -204,3 +204,6 @@ ${P.length>1?`<div class="seg">${PH.map(([k,l])=>`<button class="${PV.pa==k?'on'
 :`<div class="empty">${P.length?'Pošalji nove fotografije za mjesec dana pa ih ovdje usporedi s prvima.':'Još nema fotografija.'}</div>`}</div>
 <div class="card"><div class="between" style="margin-bottom:6px"><h3>Check-in</h3>${coach?'':`<button class="btn sm" onclick="checkinM()">${I('plus','sm')} Novi</button>`}</div>
 ${CI.length?`<div class="list">${CI.slice(0,8).map(r=>`<div><div class="between" style="align-items:flex-start"><span class="b s">${fmt(r.day)}</span><span class="xs mute tnum" style="text-align:right">San ${r.data.sleep}/${r.data.sc||5} · Energija ${r.data.energy}/${r.data.sc||5} · Glad ${r.data.hunger}/${r.data.sc||5} · Stres ${r.data.stress}/${r.data.sc||5}${r.data.waist?' · struk '+n1(r.data.waist)+' cm':''}</span></div>${r.data.note?`<p class="s" style="margin-top:4px">${esc(r.data.note)}</p>`:''}</div>`).join('')}</div>`:`<div class="empty">Još nema check-ina.</div>`}</div>`}
+
+/* osobni rekord kao story slika */
+function sharePR(wid,i){const r=LOGS.find(x=>x.id==wid),p=r&&(r.data.prs||[])[i];if(!p)return;shareBadge(null,{lbl:'NOVI OSOBNI REKORD',ic:'trophy',t:exName({lib:p.k==p.n?null:p.k,n:p.n}),d:p.t})}
