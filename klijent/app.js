@@ -50,8 +50,8 @@ let T0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add(
 /* ============ POSTAVKE, TEME ============ */
 const ACC={kfit:['#c9a54e','#86671d'],bakar:['#e0975c','#b4622a'],crvena:['#f07a6a','#c0392b'],narancasta:['#f59e42','#c2610c'],zlatna:['#e8c35a','#9a7400'],zelena:['#5fd08a','#15803d'],tirkiz:['#4fd1c5','#0f766e'],plava:['#6fa8f5','#1d5fc4'],ljubicasta:['#b18cf5','#6d3fd1']};
 const ACCN={kfit:'K-FIT zlatna',bakar:'Bakar',crvena:'Crvena',narancasta:'Narančasta',zlatna:'Zlatna',zelena:'Zelena',tirkiz:'Tirkizna',plava:'Plava',ljubicasta:'Ljubičasta'};
-const DEF_SET={lang:null,goalKg:null,effort:'rir',wake:true,theme:'auto',acc:'kfit',fig:'m',notif:false};
-function applyTheme(s){const r=document.documentElement;if(!s.theme||s.theme=='auto')r.removeAttribute('data-theme');else r.dataset.theme=s.theme;const a=ACC[s.acc]||ACC.kfit;r.style.setProperty('--acc-d',a[0]);r.style.setProperty('--acc-l',a[1]);
+const DEF_SET={lang:null,goalKg:null,effort:'rir',wake:true,theme:'auto',acc:'tirkiz',fig:'m',notif:false};
+function applyTheme(s){const r=document.documentElement;if(!s.theme||s.theme=='auto')r.removeAttribute('data-theme');else r.dataset.theme=s.theme;const a=ACC[s.acc]||ACC.tirkiz;r.style.setProperty('--acc-d',a[0]);r.style.setProperty('--acc-l',a[1]);
  setTimeout(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor},0)}
 applyTheme(LS.get('kfitk-theme',{}));
 
@@ -72,7 +72,7 @@ const EMPTY_PROG=()=>({msg:'',water:3000,glass:250,steps:8000,days:[]});
 const setts=(L=LOGS)=>{const r=L.find(x=>x.kind=='settings');return{...DEF_SET,...(r?r.data:{})}};
 async function saveSet(p,cid){const L=cid?COACH.logs:LOGS,s={...setts(L),...p},r={id:'settings',kind:'settings',day:today(),data:s};
  if(cid){const i=L.findIndex(x=>x.id=='settings');if(i>=0)L[i]=r;else L.push(r);try{await API.put(cid,r)}catch(e){toast('Spremanje nije uspjelo.')}return}
- await put(r);applyTheme(s);LS.set('kfitk-theme',{theme:s.theme,acc:s.acc})}
+ await put(r);applyTheme(s);LS.set('kfitk-theme',{theme:s.theme,acc:s.acc});evidTheme()}
 
 const API=DEMO?{
  async claim(){const ro=DROLE||LS.get('kfitk-demo-role','client');if(ro=='new')return{role:'new',email:'novi.klijent@primjer.hr'};return{role:ro,client_id:DB().cur||'c1',onboarded:true}},
@@ -325,7 +325,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='52';
+const APPV='53';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -377,3 +377,5 @@ function addEyes(){document.querySelectorAll('input[type=password]:not([data-eye
  const b=document.createElement('button');b.type='button';b.className='pweye';b.tabIndex=-1;b.setAttribute('aria-label','Prikaži lozinku');b.innerHTML=I('eye','sm');
  b.onclick=()=>{const sh=i.type=='password';i.type=sh?'text':'password';b.innerHTML=I(sh?'eyeoff':'eye','sm');b.setAttribute('aria-label',sh?'Sakrij lozinku':'Prikaži lozinku');i.focus()};w.appendChild(b)})}
 new MutationObserver(addEyes).observe(document.documentElement,{childList:true,subtree:true});addEyes();
+
+function evidTheme(){try{const f=document.getElementById('evid');f&&f.contentWindow&&f.contentWindow.kfitAcc&&f.contentWindow.kfitAcc()}catch(e){}}
