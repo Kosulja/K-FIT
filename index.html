@@ -109,6 +109,11 @@ textarea.inp{min-height:96px;resize:vertical}
 /* ugrađeni način */
 .emb .topbar,.emb #tabs{display:none!important}
 .emb #main{padding-top:14px;padding-bottom:28px}
+.emb,.emb body{overscroll-behavior:contain}
+/* iOS: polja za datum ne smiju izlaziti iz okvira */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:46px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}
 .emb body{padding-top:0!important}.emb .toast{top:14px}.emb .sheet{padding-bottom:20px;max-height:86vh}.emb #main h1{font-size:2.15rem;line-height:1.1}
 .emb-app{display:flex;align-items:center;gap:8px;width:100%;justify-content:center;margin-bottom:14px;padding:11px 14px;border-radius:10px;font-weight:600;border:1px solid var(--acc-mid);color:var(--acc);background:var(--acc-soft)}
 

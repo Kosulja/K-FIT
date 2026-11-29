@@ -330,7 +330,7 @@ button.badge{font:inherit;color:inherit;cursor:pointer;width:100%}
 .badge .lv{display:flex;gap:3px;margin-top:7px}.badge .lv i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 
 /* ugrađena evidencija u trenerskom dijelu */
-#evidw{position:fixed;left:0;right:0;top:0;bottom:64px;z-index:5;background:var(--bg);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#evidw{position:fixed;left:0;right:0;top:0;bottom:64px;z-index:5;background:var(--bg);overflow:hidden;overscroll-behavior:none}
 #evid{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg)}
 body.evid-on main{display:none}
 
@@ -402,7 +402,8 @@ h2{font-family:Amiri,Georgia,serif;font-style:italic;font-weight:400;font-size:2
 .dayh{cursor:pointer;-webkit-tap-highlight-color:transparent}.dayc .dayl{display:none;margin-top:12px}.dayc.open .dayl{display:grid;animation:dayin .22s ease}@keyframes dayin{from{opacity:0;transform:translateY(-4px)}}.dchev{display:grid;place-items:center;width:28px;height:28px;color:var(--mute);transition:transform .2s}.dchev svg{transform:rotate(90deg)}.dayc.open .dchev{transform:rotate(180deg)}
 .week .dn{font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
 /* iOS PWA: kratka stranica skrati viewport za visinu statusne trake pa se donja traka podigne; drži stranicu višom od ekrana */
-body.evid-on{min-height:calc(100vh + 120px)}
+body.evid-on{min-height:calc(100vh + 120px);overscroll-behavior:none}
+body.evid-on #top{position:fixed;left:0;right:0;top:0;z-index:40}
 .slip .sli{color:var(--acc);margin:2px 0 3px}.slip.on .sli{color:var(--bad)}.chip .sli{vertical-align:-2px;color:var(--mute)}#slm .sli{color:var(--acc);flex:none}
 /* brojke koje se čitaju u pokretu: obični font, ne široki logo font */
 #rest .t,.timer-big,.week .d .dn{font-family:'Hanken Grotesk',system-ui,sans-serif!important;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}

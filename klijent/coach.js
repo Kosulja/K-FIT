@@ -236,3 +236,6 @@ async function backupAll(btn){if(DEMO){toast('Backup radi samo u pravoj prijavi.
   say('Slažem datoteku…');const blob=makeZip(files),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='K-FIT-backup-'+today()+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
   LS.set('kfitk-last-backup',today());toast(`Backup spreman: ${(blob.size/1e6).toFixed(1)} MB, ${ph.length} fotografija.`,4000)}
  catch(e){console.error(e);toast('Backup nije uspio: '+(e.message||e))}finally{if(btn){btn.disabled=false;btn.innerHTML=I('download','sm')+' Napravi backup'}}}
+
+/* dok je evidencija otvorena, stranica ispod se ne smije pomicati (iOS inače zaglavi skrolanje) */
+addEventListener('scroll',()=>{if(document.body.classList.contains('evid-on')&&scrollY)scrollTo(0,0)},{passive:true});
