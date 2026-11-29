@@ -101,31 +101,41 @@ Deno.serve(async (req) => {
       const W = { goal: +prog.water || 3000, v: +(day('water')?.ml || 0) }, S2 = { goal: +prog.steps || 0, d: day('steps') }, F = day('food');
       const tm = logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
 
+      // ton: poticati, ne prigovarati. Prvo ono što je dobro, onda koliko još fali i kako to lako zatvoriti.
       if (force === 9 && ptx && !doneToday) {
         const y = addD(t, -1), missedY = plannedOn(y, prog, logs).length && !logs.some((l: any) => l.kind === 'workout' && l.day === y);
-        msgs.push({ title: 'Danas je trening', body: `${ptx}${tm ? ' u ' + tm : ''}.${missedY ? ' Jučer je trening izostao, danas ga nadoknadi kvalitetom.' : ' Sretno, javi kako je prošlo!'}`, tag: 'trening' });
+        msgs.push({ title: 'Danas je trening', body: `${ptx}${tm ? ' u ' + tm : ''}.${missedY ? ' Novi dan, nova prilika, idemo!' : ' Sretno, javi kako je prošlo!'}`, tag: 'trening' });
       }
       if (force === 18) {
-        const none: string[] = [], gaps: string[] = [];
-        if (!W.v) none.push('vodu'); else if (W.v < W.goal) gaps.push(`voda ${L(W.v)} od ${L(W.goal)}, fali još ${L(W.goal - W.v)}`);
-        if (S2.goal) { const n = +(S2.d?.n || 0); if (!S2.d) none.push('korake'); else if (n < S2.goal) gaps.push(`koraci ${N(n)} od ${N(S2.goal)}, fali još ${N(S2.goal - n)}`); }
-        if (hasFood) { if (!F) none.push('prehranu'); else if (pGoal && +F.p < pGoal * 0.9) gaps.push(`proteini ${N(+F.p || 0)} od ${N(pGoal)} g, fali još ${N(pGoal - (+F.p || 0))} g`); }
         const list = (a: string[]) => a.length > 1 ? a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1] : a[0];
-        const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
-        const parts: string[] = [];
-        if (ptx && !doneToday) parts.push(`${ptx} je danas na planu${tm ? ' (' + tm + ')' : ''}.`);
-        if (gaps.length) parts.push(gaps.map((g) => cap(g) + '.').join(' '));
-        if (none.length) parts.push(`Još nema upisa za ${list(none)}.`);
-        if (parts.length) {
-          const only = !ptx || doneToday ? (gaps.length === 1 && !none.length ? gaps[0].split(' ')[0] : '') : '';
-          const title = ptx && !doneToday ? 'Trening te još čeka' : only === 'voda' ? 'Pazi na unos vode' : only === 'koraci' ? 'Fali još malo koraka' : only === 'proteini' ? 'Pazi na proteine' : !gaps.length ? 'Upiši današnji dan' : 'Pazi na ostatak dana';
-          if (gaps.length) parts.push('Ostalo je još par sati do kraja dana, pa bi bilo dobro da to zadovoljiš.');
-          msgs.push({ title, body: parts.join(' '), tag: 'vecer' });
+        const none: string[] = [], good: string[] = [], gaps: string[] = [], tips: string[] = [];
+        if (!W.v) none.push('vodu');
+        else if (W.v < W.goal) { good.push(`${L(W.v)} vode`); gaps.push(`${L(W.goal - W.v)} vode`); tips.push('par čaša vode'); }
+        if (S2.goal) {
+          const n = +(S2.d?.n || 0);
+          if (!S2.d) none.push('korake');
+          else if (n < S2.goal) { good.push(`${N(n)} koraka`); gaps.push(`${N(S2.goal - n)} koraka`); tips.push(S2.goal - n <= 3000 ? 'kratka šetnja' : 'večernja šetnja'); }
         }
+        if (hasFood) {
+          const p = +(F?.p || 0);
+          if (!F) none.push('prehranu');
+          else if (pGoal && p < pGoal * 0.9) { good.push(`${N(p)} g proteina`); gaps.push(`${N(pGoal - p)} g proteina`); tips.push(pGoal - p > 50 ? 'obrok bogat proteinima' : 'proteinski međuobrok'); }
+        }
+        const trainLeft = ptx && !doneToday;
+        const parts: string[] = [];
+        let title = '';
+        if (trainLeft) { title = 'Danas te čeka trening'; parts.push(`${ptx}${tm ? ' (' + tm + ')' : ''}. Ima još vremena, i kraći trening se računa.`); }
+        if (gaps.length) {
+          title ||= 'Još malo do cilja';
+          parts.push(`Super ide, već imaš ${list(good)}.`, `Do cilja fali još ${list(gaps)}.`, `${list(tips).replace(/^./, (c) => c.toUpperCase())}, pa je dan zaokružen.`);
+        }
+        if (none.length) { title ||= 'Kako je prošao dan?'; parts.push(`Upiši ${list(none)} za danas, treba ti minuta, a tako vidimo koliko napreduješ.`); }
+        if (parts.length) msgs.push({ title, body: parts.join(' '), tag: 'vecer' });
+        else if (doneToday || !ptx) msgs.push({ title: 'Svaka čast!', body: doneToday ? 'Trening odrađen i svi današnji ciljevi ispunjeni. Tako se gradi rezultat.' : 'Svi današnji ciljevi su ispunjeni. Tako se gradi rezultat.', tag: 'vecer' });
       }
       if (force === 10 && Z.wd === 6 && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
         msgs.push({ title: 'Isplaniraj tjedan', body: 'Odaberi dane za treninge sljedeći tjedan. Traje 20 sekundi.', tag: 'plan' });
-      if (force === 10) { const d = daysBetween(t, until); if (d === 7 || d === 1) msgs.push({ title: d === 1 ? 'Paket ističe sutra' : 'Paket ističe za tjedan dana', body: 'Za nastavak suradnje javi se treneru.', tag: 'paket' }); }
+      if (force === 10) { const d = daysBetween(t, until); if (d === 7 || d === 1) msgs.push({ title: d === 1 ? 'Paket ističe sutra' : 'Paket ističe za tjedan dana', body: 'Ako želiš nastaviti, javi se treneru i idemo dalje bez pauze.', tag: 'paket' }); }
 
       if (body.dry) { (dry as any[]).push({ cid, msgs }); continue; }
       for (const m of msgs) sent += await send(byC[cid], m);
