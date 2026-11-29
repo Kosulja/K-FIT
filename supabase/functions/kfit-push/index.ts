@@ -77,7 +77,8 @@ Deno.serve(async (req) => {
     const subs = await q('kfit_push?select=endpoint,client_id,sub');
     const byC: Record<string, any[]> = {};
     subs.forEach((s: any) => (byC[s.client_id] ||= []).push(s));
-    let sent = 0;
+    if (body.dry && body.cid) byC[body.cid] ||= [];
+    let sent = 0; const dry: any[] = [];
     for (const cid of Object.keys(byC)) {
       const until = await rpc('kfit_until', { cid });
       if (!until) continue; // paket istekao: bez obavijesti
@@ -90,27 +91,46 @@ Deno.serve(async (req) => {
       const plan = plannedOn(t, prog, logs), ptx = plan[0]?.name;
       const msgs: { title: string; body: string; tag: string }[] = [];
 
-      if (force === 9 && ptx && !doneToday) msgs.push({ title: 'Danas je trening', body: `${ptx}. Sretno, javi kako je prošlo!`, tag: 'trening' });
+      // dnevno stanje: što je upisano, koji je cilj, koliko fali
+      const day = (k: string) => logs.find((l: any) => l.kind === k && l.day === t)?.data;
+      const N = (n: number) => Math.round(n).toLocaleString('hr-HR');
+      const L = (ml: number) => (Math.round(ml / 100) / 10).toLocaleString('hr-HR') + ' l';
+      const trainDay = doneToday || !!ptx;
+      const hasFood = ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
+      const pGoal = +(trainDay ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
+      const W = { goal: +prog.water || 3000, v: +(day('water')?.ml || 0) }, S2 = { goal: +prog.steps || 0, d: day('steps') }, F = day('food');
+      const tm = logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
+
+      if (force === 9 && ptx && !doneToday) {
+        const y = addD(t, -1), missedY = plannedOn(y, prog, logs).length && !logs.some((l: any) => l.kind === 'workout' && l.day === y);
+        msgs.push({ title: 'Danas je trening', body: `${ptx}${tm ? ' u ' + tm : ''}.${missedY ? ' Jučer je trening izostao, danas ga nadoknadi kvalitetom.' : ' Sretno, javi kako je prošlo!'}`, tag: 'trening' });
+      }
       if (force === 18) {
-        const goal = +prog.water || 3000, water = +(logs.find((l: any) => l.kind === 'water' && l.day === t)?.data?.ml || 0);
-        const steps = logs.find((l: any) => l.kind === 'steps' && l.day === t), food = logs.find((l: any) => l.kind === 'food' && l.day === t);
-        const hasFood = ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
-        const L = (ml: number) => (Math.ceil(ml / 100) / 10).toLocaleString('hr-HR') + ' l';
-        const none = [water === 0 ? 'vodu' : '', prog.steps && !steps ? 'korake' : '', hasFood && !food ? 'prehranu' : ''].filter(Boolean);
-        const list = none.length > 1 ? none.slice(0, -1).join(', ') + ' i ' + none[none.length - 1] : none[0];
-        const left = water > 0 && water < goal ? goal - water : 0;
-        const drink = left ? `Pazi na unos vode: upisano ${L(water)} od ${L(goal)}, do cilja fali još ${L(left)}.` : '';
-        if (ptx && !doneToday) msgs.push({ title: 'Trening te još čeka', body: [`${ptx} je danas na planu.`, list ? `Upiši i ${list}.` : '', drink].filter(Boolean).join(' '), tag: 'vecer' });
-        else if (list) msgs.push({ title: 'Bliži se kraj dana', body: [`Za danas još nema upisa za ${list}.`, drink].filter(Boolean).join(' '), tag: 'vecer' });
-        else if (left) msgs.push({ title: 'Pazi na unos vode', body: `Upisano ${L(water)} od ${L(goal)}. Ostalo je još par sati do kraja dana, a fali ti još ${L(left)}, pa bi bilo dobro da to zadovoljiš.`, tag: 'vecer' });
+        const none: string[] = [], gaps: string[] = [];
+        if (!W.v) none.push('vodu'); else if (W.v < W.goal) gaps.push(`voda ${L(W.v)} od ${L(W.goal)}, fali još ${L(W.goal - W.v)}`);
+        if (S2.goal) { const n = +(S2.d?.n || 0); if (!S2.d) none.push('korake'); else if (n < S2.goal) gaps.push(`koraci ${N(n)} od ${N(S2.goal)}, fali još ${N(S2.goal - n)}`); }
+        if (hasFood) { if (!F) none.push('prehranu'); else if (pGoal && +F.p < pGoal * 0.9) gaps.push(`proteini ${N(+F.p || 0)} od ${N(pGoal)} g, fali još ${N(pGoal - (+F.p || 0))} g`); }
+        const list = (a: string[]) => a.length > 1 ? a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1] : a[0];
+        const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+        const parts: string[] = [];
+        if (ptx && !doneToday) parts.push(`${ptx} je danas na planu${tm ? ' (' + tm + ')' : ''}.`);
+        if (gaps.length) parts.push(gaps.map((g) => cap(g) + '.').join(' '));
+        if (none.length) parts.push(`Još nema upisa za ${list(none)}.`);
+        if (parts.length) {
+          const only = !ptx || doneToday ? (gaps.length === 1 && !none.length ? gaps[0].split(' ')[0] : '') : '';
+          const title = ptx && !doneToday ? 'Trening te još čeka' : only === 'voda' ? 'Pazi na unos vode' : only === 'koraci' ? 'Fali još malo koraka' : only === 'proteini' ? 'Pazi na proteine' : !gaps.length ? 'Upiši današnji dan' : 'Pazi na ostatak dana';
+          if (gaps.length) parts.push('Ostalo je još par sati do kraja dana, pa bi bilo dobro da to zadovoljiš.');
+          msgs.push({ title, body: parts.join(' '), tag: 'vecer' });
+        }
       }
       if (force === 10 && Z.wd === 6 && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
         msgs.push({ title: 'Isplaniraj tjedan', body: 'Odaberi dane za treninge sljedeći tjedan. Traje 20 sekundi.', tag: 'plan' });
       if (force === 10) { const d = daysBetween(t, until); if (d === 7 || d === 1) msgs.push({ title: d === 1 ? 'Paket ističe sutra' : 'Paket ističe za tjedan dana', body: 'Za nastavak suradnje javi se treneru.', tag: 'paket' }); }
 
+      if (body.dry) { (dry as any[]).push({ cid, msgs }); continue; }
       for (const m of msgs) sent += await send(byC[cid], m);
     }
-    return new Response(JSON.stringify({ hour: force, clients: Object.keys(byC).length, sent }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ hour: force, clients: Object.keys(byC).length, sent, ...(body.dry ? { dry } : {}) }), { headers: { 'Content-Type': 'application/json' } });
   } catch (e) {
     return new Response('Greška: ' + (e as Error).message, { status: 500, headers: CORS });
   }
