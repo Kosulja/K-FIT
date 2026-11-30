@@ -387,7 +387,7 @@ h2{font-family:Amiri,Georgia,serif;font-style:italic;font-weight:400;font-size:2
 
 /* poruke */
 #chatbtn{position:relative}#chatbtn .cnt{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
-.chat-ov .sheet{height:88vh;display:flex;flex-direction:column}
+.chat-ov .sheet{height:min(88vh,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column}
 .chatw{display:flex;flex-direction:column;height:100%;min-height:0;gap:10px}
 .chatl{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;min-height:0}
 .msg{display:flex;flex-direction:column;max-width:82%}.msg.me{align-self:flex-end;align-items:flex-end}.msg.them{align-self:flex-start}

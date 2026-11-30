@@ -14,7 +14,11 @@ let CHATO=null;
 async function chatM(cid,title){if(!cid)return;const coach=ROLE=='coach';
  const o=sheet(`<div class="chatw">${sheetHd(title||(coach?'Poruke':'Poruke treneru'))}<div class="chatl" id="chl"><p class="xs mute" style="text-align:center">Učitavanje…</p></div>
 <form class="chatf" id="chf"><textarea class="inp" id="cht" rows="1" maxlength="4000" placeholder="${coach?'Napiši poruku klijentu…':'Napiši treneru: pitanje, problem, kako je prošao trening…'}"></textarea><button class="btn acc icon" aria-label="Pošalji">${I('send')}</button></form></div>`);
- o.classList.add('chat-ov');CHATO={o,cid};o._onclose=()=>{CHATO=null;chatRefresh()};
+ o.classList.add('chat-ov');
+ /* iOS: tipkovnica ne smije prekriti polje za pisanje; prozor prati vidljivi dio ekrana */
+ const vv=window.visualViewport,fit=()=>{if(!vv)return;o.style.top=vv.offsetTop+'px';o.style.bottom='auto';o.style.height=vv.height+'px';const l2=o.querySelector('#chl');if(l2)l2.scrollTop=l2.scrollHeight};
+ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
+ CHATO={o,cid};o._onclose=()=>{CHATO=null;if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}chatRefresh()};
  const l=o.querySelector('#chl'),ta=o.querySelector('#cht');
  const draw=async()=>{let L=[];try{L=await CHAT.list(cid)}catch(e){l.innerHTML='<p class="s" style="color:var(--bad)">Poruke se ne mogu učitati.</p>';return}
   l.innerHTML=L.length?L.map(m=>{const mine=m.from_coach==coach;return `<div class="msg ${mine?'me':'them'}"><div class="bub">${esc(m.body).replace(/\n/g,'<br>')}</div><div class="mt">${chatTime(m.created_at)}${mine&&m.read_at?' · pročitano':''}</div></div>`}).join(''):`<div class="empty" style="padding:18px 6px">${coach?'Još nema poruka. Napiši klijentu prvi.':'Ovdje pišeš treneru kad imaš pitanje ili problem. Trener dobiva obavijest i odgovara ti ovdje.'}</div>`;
