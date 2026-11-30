@@ -36,17 +36,19 @@ function swapOptions(orig){if(!LIB)return[];const o=libGet(orig.lib)||{n:orig.n,
 
 /* ---------- u treningu ---------- */
 /* izmjena = zamijenjena vježba ili premještena vježba/superset (superset se broji kao jedna) */
-const swBudget=dr=>Math.max(1,Math.round(dr.ex.length*SW_SHARE)),swUsed=dr=>{const g=new Set();dr.ex.forEach(e=>{if(e.swapFrom)g.add('s'+e.id);if(e.moved)g.add('m'+(e.ss||e.id))});return g.size};
+const swBudget=dr=>Math.min(3,Math.max(1,Math.round(dr.ex.length*SW_SHARE))),swUsed=dr=>{const g=new Set();dr.ex.forEach(e=>{if(e.swapFrom)g.add('s'+e.id);if(e.moved)g.add('m'+(e.ss||e.id))});return Math.max(g.size,+dr.swN||0)};
+/* svaka zamjena ili premještanje troši jednu izmjenu (i ponovna zamjena iste vježbe), vraćanje ne vraća izmjenu */
+const swCount=d=>{d.swN=Math.max(+d.swN||0,(()=>{const g=new Set();d.ex.forEach(e=>{if(e.swapFrom)g.add('s'+e.id);if(e.moved)g.add('m'+(e.ss||e.id))});return g.size})())+1};
 async function swapM(ei){const dr=getDr(),e=dr.ex[ei];if(!e)return;
  if(e.type=='cardio'?e.cardio.ok:e.sets.some(x=>x.ok)){toast('Vježba je već započeta, zamjena je moguća samo prije prve serije.');return}
  const used=swUsed(dr),max=swBudget(dr),left=max-used;
  const o=sheet(`<div class="stack">${sheetHd('Nema sprave?')}<p class="s mute">${esc(exName(e))}</p><div class="empty">Tražim zamjene…</div></div>`);
  try{await loadLib()}catch(x){o.querySelector('.empty').textContent='Baza vježbi se ne može učitati bez interneta. Možeš je odraditi kasnije.'}
  const opts=swapOptions(e),t1=opts.filter(c=>c.tier==1),t2=opts.filter(c=>c.tier==2),t3=opts.filter(c=>c.tier==3),notLast=dr.ex.slice(ei+1).some(y=>y.type=='cardio'?!y.cardio.ok:y.sets.some(z=>!z.ok));
- const item=c=>`<button class="tap" data-sw="${esc(c.x.id)}">${thumb(c.x.id)}<div style="flex:1;min-width:0"><div class="b s ell">${esc(libN(c.x))}</div><div class="xs mute ell">${esc(c.why)}</div></div><span class="btn sm">Zamijeni</span></button>`;
+ const item=c=>`<div class="row" style="gap:8px;align-items:center"><button class="btn sm icon ghost" data-demo="${esc(c.x.id)}" aria-label="Pogledaj kako se izvodi" style="position:relative;padding:0;overflow:hidden;width:52px;height:52px">${thumb(c.x.id)}<span style="position:absolute;inset:0;display:grid;place-items:center;background:rgb(0 0 0/.35);color:#fff">${I('play','sm')}</span></button><button class="tap" data-sw="${esc(c.x.id)}" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left"><div style="flex:1;min-width:0"><div class="b s ell">${esc(libN(c.x))}</div><div class="xs mute ell">${esc(c.why)}</div></div><span class="btn sm">Zamijeni</span></button></div>`;
  o.querySelector('.sheet').innerHTML=`<div class="stack">${sheetHd('Nema sprave?')}
 <div class="between"><p class="s mute" style="min-width:0">${esc(exName(e))}${e.swapFrom?` · <span class="xs">zamjena za ${esc(exName({lib:e.swapFrom.lib,n:e.swapFrom.n}))}</span>`:''}</p><span class="chip ${left>0?'':'bad'}">izmjene ${used}/${max}</span></div>
-${left<=0&&!e.swapFrom?`<div class="card flat" style="padding:12px;border-color:var(--warn)"><p class="s">Iskoristio si sve izmjene za ovaj trening (${max}). Trening treba ostati onakav kakav je trener složio. Ako baš ne ide, odradi što možeš i javi treneru u bilješci.</p></div>`:`
+${left<=0?`<div class="card flat" style="padding:12px;border-color:var(--warn)"><p class="s">Iskorištene su sve izmjene za ovaj trening (${max}). Trening treba ostati onakav kakav je trener složio. Ako baš ne ide, odradi što možeš i javi treneru u bilješci.</p></div>`:`
 ${notLast&&!e.moved&&left>0?`<button class="card tap" data-later>${I('clock')}<div style="flex:1"><div class="b">Sprava je zauzeta, odradi kasnije</div><p class="xs mute">Vježba ide na kraj treninga, ostalo ostaje isto.</p></div>${I('chev','sm')}</button>`:''}
 <div><div class="kick" style="margin-bottom:8px">Najbliža zamjena · isti pokret i kut</div>${t1.length?`<div class="list">${t1.map(item).join('')}</div>`:'<p class="s mute">Nema iste vježbe s drugom opremom.</p>'}</div>
 ${t2.length?`<div><div class="kick" style="margin-bottom:8px">Ako ni to ne ide · isti mišići, isti kut</div><div class="list">${t2.map(item).join('')}</div></div>`:''}
@@ -54,15 +56,16 @@ ${t3.length?`<div><div class="kick" style="margin-bottom:8px">Zadnja opcija · i
 ${!t1.length&&!t2.length&&!t3.length?'<p class="s mute">Za ovu vježbu nema dobre zamjene u bazi. Odradi je kasnije ili javi treneru u bilješci.</p>':''}`}
 ${e.swapFrom||e.moved?`<button class="btn ghost sm" data-undo>${I('back','sm')} Vrati kako je trener složio</button>`:''}</div>`;
  o.querySelector('[data-x]').onclick=()=>close(o);
- const later=o.querySelector('[data-later]');if(later)later.onclick=()=>{close(o);postpone(ei)};
+ const later=o.querySelector('[data-later]');if(later)later.onclick=async()=>{if(!await ask(`Odraditi „${exName(e)}” na kraju treninga? Ovo troši jednu od ${max} izmjena.`,'Premjesti'))return;close(o);postpone(ei)};
  const und=o.querySelector('[data-undo]');if(und)und.onclick=()=>{close(o);undoSwap(ei)};
- o.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const y=LIB.byId[b.dataset.sw];close(o);doSwap(ei,y,opts.find(c=>c.x.id==y.id))})}
+ o.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>exDetail(b.dataset.demo,b.dataset.demo));
+ o.querySelectorAll('[data-sw]').forEach(b=>b.onclick=async()=>{const y=LIB.byId[b.dataset.sw];if(!await ask(`Zamijeniti „${exName(e)}” s „${libN(y)}”? Ovo troši jednu od ${max} izmjena u treningu.`,'Zamijeni'))return;close(o);doSwap(ei,y,opts.find(c=>c.x.id==y.id))})}
 function groupIdx(dr,ei){const e=dr.ex[ei];return e.ss?dr.ex.map((y,i)=>y.ss==e.ss?i:-1).filter(i=>i>=0):[ei]}
-function postpone(ei){upd(d=>{const g=groupIdx(d,ei),moved=g.map(i=>d.ex[i]);moved.forEach(x=>x.moved=true);d.ex=d.ex.filter((_,i)=>!g.includes(i)).concat(moved)});toast('Premješteno na kraj treninga.');keepScroll(workoutView)}
+function postpone(ei){upd(d=>{swCount(d);const g=groupIdx(d,ei),moved=g.map(i=>d.ex[i]);moved.forEach(x=>x.moved=true);d.ex=d.ex.filter((_,i)=>!g.includes(i)).concat(moved)});toast('Premješteno na kraj treninga.');keepScroll(workoutView)}
 function doSwap(ei,y,c){const dr=getDr(),e=dr.ex[ei],day=(PROG.days||[]).find(x=>x.id==dr.dayId)||{};
  const def={id:e.id,lib:y.id,n:y.n,hr:y.hr,type:e.type=='cardio'?'cardio':e.type,s:e.sets.length||1,r:e.r,t:e.tgt&&e.tgt.t,cmin:e.tgt&&e.tgt.cmin,rest:e.rest,inc:2.5,bw:y.eq=='body only',mus:y.mus,mus2:y.mus2,rule:''};
  const t=target(def,day),n=Math.max(1,def.s);
- upd(d=>{const o=d.ex[ei],from=o.swapFrom||{lib:o.lib,n:o.n,custom:o.custom,v:o.v,note:o.note,mus:o.mus,mus2:o.mus2,bw:o.bw};
+ upd(d=>{swCount(d);const o=d.ex[ei],from=o.swapFrom||{lib:o.lib,n:o.n,custom:o.custom,v:o.v,note:o.note,mus:o.mus,mus2:o.mus2,bw:o.bw};
   d.ex[ei]={...o,lib:y.id,n:y.n,hr:y.hr,custom:false,mus:y.mus||[],mus2:y.mus2||[],bw:def.bw,v:'',note:'',tgt:t,swapFrom:from,swapWhy:c?c.why:'',
    sets:o.type=='cardio'?[]:Array.from({length:n},(_,i)=>({kg:t.kg===''?'':t.kg,r:'',t:'',e:'',ok:false,tr:t.reps[i]||'',tt:t.t})),cardio:o.type=='cardio'?{min:'',kmh:t.kmh||'',km:'',ok:false}:null}});
  toast('Zamijenjeno: '+libN(y));keepScroll(workoutView)}

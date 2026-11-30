@@ -109,16 +109,16 @@ async function notify(title,body){try{if(!('Notification' in window)||Notificati
 let RT=null,RTI=null;
 /* Odmor: odbrojava zadano vrijeme i bilježi STVARNI odmor (do kraja ili do "Preskoči"),
    zatim 10 s "Nova serija za…" da se klijent pripremi. Vrijeme nakon toga se ne računa u odmor. */
-const GO_S=10;
+const GO_S=10,GO_EX=45; /* nova serija iste vježbe 10 s, prelazak na novu vježbu/spravu 45 s */
 function restBar(lbl,btns){const el=$('#rest');el.innerHTML=`<div class="in"><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><span class="t tnum" id="rt"></span><div style="min-width:0"><div class="xs b" style="opacity:.7">${lbl}</div><div class="xs ell" id="rn"></div></div></div><div class="rb"><i id="rbar"></i></div></div>${btns}</div>`;el.classList.add('on')}
-function startRest(sec,next,ei,si){if(!sec)return;restFin();RT={ph:'rest',t0:Date.now(),end:Date.now()+sec*1000,total:sec,next,ei,si};
+function startRest(sec,next,ei,si,chg){if(!sec)return;restFin();RT={ph:'rest',t0:Date.now(),end:Date.now()+sec*1000,total:sec,next,ei,si,chg};
  restBar('ODMOR','<button onclick="restAdd(-15)">−15</button><button onclick="restAdd(15)">+15</button><button onclick="restDone(true)">Preskoči</button>');
  tickRest();clearInterval(RTI);RTI=setInterval(tickRest,250)}
 function restFin(){if(!RT||RT.ph!='rest'||RT.ei==null)return;const rs=Math.min(900,Math.round((Date.now()-RT.t0)/1000)),ei=RT.ei,si=RT.si;RT.ei=null;
  try{upd(d=>{const x=d.ex[ei]&&d.ex[ei].sets[si];if(x)x.ra=rs})}catch(e){}}
 function tickRest(){if(!RT)return;const left=(RT.end-Date.now())/1000;
  if(left<=0)return RT.ph=='rest'?restDone():goEnd();
- const t=$('#rt');if(!t)return;t.textContent=RT.ph=='go'?Math.ceil(left):mmss(Math.ceil(left));$('#rn').textContent=RT.next?'Sljedeće: '+RT.next:'';$('#rbar').style.width=(100-left/RT.total*100)+'%'}
+ const t=$('#rt');if(!t)return;t.textContent=RT.ph=='go'&&left<60?Math.ceil(left):mmss(Math.ceil(left));$('#rn').textContent=RT.next?'Sljedeće: '+RT.next:'';$('#rbar').style.width=(100-left/RT.total*100)+'%'}
 function restAdd(s){if(!RT||RT.ph!='rest')return;RT.end+=s*1000;RT.total=Math.max(RT.total,(RT.end-Date.now())/1000);tickRest()}
 function restHide(){RT=null;clearInterval(RTI);const el=$('#rest');el.classList.remove('on');el.innerHTML=''}
 function restDone(skip,cancel){if(!RT)return;const n=RT.next;
@@ -128,8 +128,8 @@ function restDone(skip,cancel){if(!RT)return;const n=RT.next;
  if(skip)return restHide();
  if(navigator.vibrate)navigator.vibrate([200,100,200]);beep();
  if(document.hidden){notify('Odmor gotov',n?'Sljedeće: '+n:'Idemo!');return restHide()}
- RT={ph:'go',end:Date.now()+GO_S*1000,total:GO_S,next:n};
- restBar('NOVA SERIJA ZA','<button onclick="restDone()">Krećem</button>');tickRest()}
+ const gs=RT.chg?GO_EX:GO_S;RT={ph:'go',end:Date.now()+gs*1000,total:gs,next:n};
+ restBar(gs>GO_S?'NOVA VJEŽBA ZA':'NOVA SERIJA ZA','<button onclick="restDone()">Krećem</button>');tickRest()}
 function goEnd(){const n=RT&&RT.next;restHide();if(navigator.vibrate)navigator.vibrate(300);beep();toast('Kreni!'+(n?' '+n:''),1800)}
 
 /* — timer rada (vježbe na vrijeme) — */
@@ -180,17 +180,17 @@ function prCheck(e,s){const H=exHist(exKey(e));if(!H.length)return null;
  const mk=Math.max(0,...H.flatMap(h=>(h.e.sets||[]).map(x=>+x.kg||0))),b1=Math.max(0,...H.map(h=>(bestSet(h.e.sets)||{v:0}).v)),v=e1(+s.kg,+s.r);
  if(+s.kg>mk&&mk>0)return `Najveća težina dosad: ${n1(s.kg)} kg (prije ${n1(mk)})`;if(v&&b1&&v>b1+.05)return `Novi procijenjeni 1RM: ${n1(v)} kg (prije ${n1(b1)})`;
  if(e.bw&&!+s.kg){const mr=Math.max(0,...H.flatMap(h=>(h.e.sets||[]).map(x=>+x.r||0)));if(+s.r>mr&&mr>0)return `Najviše ponavljanja dosad: ${s.r}`}return null}
-function setOk(ei,si,force){unlockAudio();let restS=0,next='',pr=null;
+function setOk(ei,si,force){unlockAudio();let restS=0,next='',pr=null,chg=false;
  const d=upd(d=>{const e=d.ex[ei],x=e.sets[si];if(force)x.ok=true;else{if(!x.ok&&x.r===''&&e.type!='time')x.r=String(x.tr||parseR(e.r).lo||'');if(!x.ok&&x.t===''&&e.type=='time')x.t=String(x.tt||e.tgt.t||'');x.ok=!x.ok}
   if(!x.ok)delete x.at;
   if(x.ok){x.at=Date.now();if(st().effort!='off'&&x.e!=='')x.es=st().effort;pr=prCheck(e,x);if(pr){d.prs=(d.prs||[]).filter(p=>p.k!=exKey(e));d.prs.push({k:exKey(e),n:e.n,t:pr})}
    const grp=e.ss?d.ex.map((y,i)=>[y,i]).filter(([y])=>y.ss==e.ss):[[e,ei]];
    const pairDone=grp.every(([y])=>!y.sets[si]||y.sets[si].ok);
-   if(pairDone){restS=Math.max(...grp.map(([y])=>y.rest||0));const nx=grp.map(([y])=>y).find(y=>y.sets.some(z=>!z.ok))||d.ex.find(y=>y.type=='cardio'?!y.cardio.ok:y.sets.some(z=>!z.ok));next=nx?exName(nx):''}
+   if(pairDone){restS=Math.max(...grp.map(([y])=>y.rest||0));const nx=grp.map(([y])=>y).find(y=>y.sets.some(z=>!z.ok))||d.ex.find(y=>y.type=='cardio'?!y.cardio.ok:y.sets.some(z=>!z.ok));next=nx?exName(nx):'';chg=!!nx&&!grp.some(([y])=>y===nx)}
    else{const ny=grp.map(([y])=>y).find(y=>y.sets[si]&&!y.sets[si].ok);next=ny?exName(ny):'';toast('→ '+next+' (bez odmora)',1600)}}});
  if(navigator.vibrate)navigator.vibrate(12);
  if(pr){toast('Novi rekord: '+pr,3200)}
- if(d.ex[ei].sets[si].ok&&restS)startRest(restS,next,ei,si);else if(!d.ex[ei].sets[si].ok)restDone(true,true);
+ if(d.ex[ei].sets[si].ok&&restS)startRest(restS,next,ei,si,chg);else if(!d.ex[ei].sets[si].ok)restDone(true,true);
  keepScroll(workoutView)}
 const st=()=>setts();
 function cardioOk(ei){upd(d=>{const c=d.ex[ei].cardio;if(!c.ok&&c.min==='')c.min=String(d.ex[ei].tgt.cmin||'');c.ok=!c.ok});keepScroll(workoutView)}
