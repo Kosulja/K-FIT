@@ -97,9 +97,10 @@ Deno.serve(async (req) => {
       const N = (n: number) => Math.round(n).toLocaleString('hr-HR');
       const L = (ml: number) => (Math.round(ml / 100) / 10).toLocaleString('hr-HR') + ' l';
       const trainDay = doneToday || !!ptx;
-      const hasFood = ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
+      const TR = prog.trk || {}, waterOn = TR.water !== false, stepsOn = TR.steps !== false;
+      const hasFood = TR.food !== 'off' && ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
       const pGoal = +(trainDay ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
-      const W = { goal: +prog.water || 3000, v: +(day('water')?.ml || 0) }, S2 = { goal: +prog.steps || 0, d: day('steps') }, F = day('food');
+      const W = { goal: +prog.water || 3000, v: +(day('water')?.ml || 0) }, S2 = { goal: stepsOn ? +prog.steps || 0 : 0, d: day('steps') }, F = day('food');
       const tm = logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
 
       // ton: poticati, ne prigovarati. Prvo ono što je dobro, onda koliko još fali i kako to lako zatvoriti.
@@ -110,7 +111,8 @@ Deno.serve(async (req) => {
       if (force === 18) {
         const list = (a: string[]) => a.length > 1 ? a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1] : a[0];
         const none: string[] = [], good: string[] = [], gaps: string[] = [], tips: string[] = [];
-        if (!W.v) none.push('vodu');
+        if (!waterOn) { /* voda isključena */ }
+        else if (!W.v) none.push('vodu');
         else if (W.v < W.goal) { good.push(`${L(W.v)} vode`); gaps.push(`${L(W.goal - W.v)} vode`); tips.push('par čaša vode'); }
         if (S2.goal) {
           const n = +(S2.d?.n || 0);
@@ -140,7 +142,7 @@ Deno.serve(async (req) => {
         const Wk = logs.filter((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= t);
         const planned = days.reduce((a, d) => a + plannedOn(d, prog, logs).length, 0);
         const on = (k: string, d: string) => logs.find((l: any) => l.kind === k && l.day === d)?.data;
-        const wDays = days.filter((d) => +(on('water', d)?.ml || 0) >= W.goal).length;
+        const wDays = !waterOn ? 0 : days.filter((d) => +(on('water', d)?.ml || 0) >= W.goal).length;
         const pG = (d: string) => +((Wk.some((l: any) => l.day === d) || plannedOn(d, prog, logs).length) ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
         const pDays = hasFood ? days.filter((d) => { const g = pG(d), f = on('food', d); return g && f && +f.p >= g * 0.9; }).length : 0;
         const prs = Wk.reduce((a: number, l: any) => a + (l.data?.prs || []).length, 0);

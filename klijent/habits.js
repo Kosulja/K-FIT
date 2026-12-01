@@ -42,15 +42,18 @@ ${coach?'':`<button class="btn sm ghost" onclick="slipM()">${I('edit','sm')} Ure
 /* ============ Prehrana: cilj kalorija i makroa (dan treninga / dan odmora) ============
    Program: kT,pT,cT,fT (trening) · kR,pR,cR,fR (odmor) · foodNote. Unos: log 'food', id 'food-YYYY-MM-DD', data {kcal,p,c,f}. */
 const FM=[['kcal','Kcal','k',''],['p','Proteini','p','g'],['c','UH','c','g'],['f','Masti','f','g']];
-const hasFood=(P=PROG)=>!!(P&&(P.kT||P.kR));
+/* što klijent prati (trener uključuje/isključuje po klijentu): prehrana sve/kcal/off, voda, koraci, odstupanja, check-in */
+const TRK=(P=PROG)=>{const t=(P&&P.trk)||{};return{food:t.food||'full',water:t.water!==false,steps:t.steps!==false,slips:t.slips!==false,ci:t.ci!==false}};
+const hasFood=(P=PROG)=>!!(P&&(P.kT||P.kR))&&TRK(P).food!='off';
+const FMt=(P=PROG)=>TRK(P).food=='kcal'?FM.slice(0,2):FM;
 function isTrainDay(d,P=PROG,L=LOGS){if(L.some(r=>r.kind=='workout'&&r.day==d))return true;const pw=planOf(monday(d),L,P);return(P.days||[]).some(x=>(pw?(pw[x.id]||[]):(x.wd||[])).includes(wdi(d)))}
 function foodGoal(d,P=PROG,L=LOGS){const t=isTrainDay(d,P,L)&&(P.kT||!P.kR),s=t?'T':'R',g={kcal:+P['k'+s]||0,p:+P['p'+s]||0,c:+P['c'+s]||0,f:+P['f'+s]||0};return{train:t,...g}}
 const foodOf=(d,L=LOGS)=>{const r=L.find(x=>x.kind=='food'&&x.day==d);return r?r.data:{}};
 let FDT;
 function foodCard(){if(!hasFood())return '';const t=today(),g=foodGoal(t),v=foodOf(t);
  return `<div class="card stack" style="gap:12px"><div class="between"><div><div class="kick">Prehrana danas</div><div class="b" style="margin-top:2px">${g.train?'Dan treninga':'Dan odmora'} · ${g.kcal?g.kcal.toLocaleString('hr')+' kcal':'—'}</div></div>${PROG.foodNote?`<button class="btn sm ghost" onclick="foodInfo()">${I('file','sm')} Upute</button>`:''}</div>
-<div class="grid4" style="gap:8px">${FM.map(([k,l,,u])=>{const gv=g[k],x=v[k];const pc=gv&&x?Math.min(100,x/gv*100):0;return `<label class="f" style="gap:4px;font-size:14px">${l}<input class="inp tnum" style="min-height:42px;padding:0 8px;text-align:center" inputmode="numeric" placeholder="${gv||''}" value="${x??''}" oninput="foodSet('${k}',this.value)"><span style="height:4px;border-radius:2px;background:var(--soft);overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${x>gv*1.08&&k=='kcal'?'var(--warn)':'var(--acc)'}"></i></span><span class="xs mute tnum">${gv?'cilj '+gv+u:''}</span></label>`}).join('')}</div>
-<p class="xs mute">Upiši koliko si pojeo do sada. Dovoljno je kcal i proteini.</p></div>`}
+<div class="${FMt().length>2?'grid4':'grid2'}" style="gap:8px">${FMt().map(([k,l,,u])=>{const gv=g[k],x=v[k];const pc=gv&&x?Math.min(100,x/gv*100):0;return `<label class="f" style="gap:4px;font-size:14px">${l}<input class="inp tnum" style="min-height:42px;padding:0 8px;text-align:center" inputmode="numeric" placeholder="${gv||''}" value="${x??''}" oninput="foodSet('${k}',this.value)"><span style="height:4px;border-radius:2px;background:var(--soft);overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${x>gv*1.08&&k=='kcal'?'var(--warn)':'var(--acc)'}"></i></span><span class="xs mute tnum">${gv?'cilj '+gv+u:''}</span></label>`}).join('')}</div>
+<p class="xs mute">Upiši koliko si pojeo do sada.${FMt().length>2?' Dovoljno je kcal i proteini.':''}</p></div>`}
 function foodSet(k,val){const t=today(),d=clone(foodOf(t));const n=num(val);if(n==null||val==='')delete d[k];else d[k]=n;const r={id:'food-'+t,kind:'food',day:t,data:d},i=LOGS.findIndex(x=>x.id==r.id);if(i>=0)LOGS[i]=r;else LOGS.unshift(r);clearTimeout(FDT);FDT=setTimeout(()=>put(r),700)}
 function foodInfo(){sheet(`<div class="stack">${sheetHd('Upute trenera za prehranu')}<div class="grid2">${[['T','Dan treninga'],['R','Dan odmora']].filter(([s])=>PROG['k'+s]).map(([s,l])=>`<div class="card flat" style="padding:12px"><div class="xs mute">${l}</div><div class="b" style="font-size:20px">${PROG['k'+s]} kcal</div><div class="xs mute">P ${PROG['p'+s]||'–'} g · UH ${PROG['c'+s]||'–'} g · M ${PROG['f'+s]||'–'} g</div></div>`).join('')}</div><p class="s" style="white-space:pre-line">${esc(PROG.foodNote||'')}</p></div>`)}
 function foodSection(L,P,coach){if(!hasFood(P))return '';const t=today(),days=[...Array(7)].map((_,i)=>addD(t,i-6)),rows=days.map(d=>({d,g:foodGoal(d,P,L),v:foodOf(d,L)})),got=rows.filter(r=>r.v.kcal||r.v.p),avg=k=>got.length?Math.round(got.reduce((a,r)=>a+(+r.v[k]||0),0)/got.filter(r=>r.v[k]).length||0):0,pOk=got.filter(r=>r.v.p&&r.g.p&&r.v.p>=r.g.p*.9).length;
@@ -63,11 +66,11 @@ function foodSection(L,P,coach){if(!hasFood(P))return '';const t=today(),days=[.
 function dayHits(d,P=PROG,L=LOGS){const g=foodGoal(d,P,L),v=foodOf(d,L),H=[],near=(x,t,tol)=>t&&x!=null&&x!==''&&Math.abs(+x-t)<=t*tol;
  if(hasFood()){if(g.p&&+v.p>=g.p*.95)H.push(['p','Proteini',`${v.p} / ${g.p} g`]);
   if(near(v.kcal,g.kcal,.07))H.push(['kcal','Kalorije',`${(+v.kcal).toLocaleString('hr')} / ${g.kcal.toLocaleString('hr')} kcal`]);
-  if(near(v.c,g.c,.1))H.push(['c','Ugljikohidrati',`${v.c} / ${g.c} g`]);if(near(v.f,g.f,.1))H.push(['f','Masti',`${v.f} / ${g.f} g`])}
- const w=dayVal('water',d,'ml',L)||0,wg=+P.water||0;if(wg&&w>=wg)H.push(['water','Voda',`${(w/1000).toLocaleString('hr')} L`]);
- const s=dayVal('steps',d,'n',L)||0,sg=+P.steps||0;if(sg&&s>=sg)H.push(['steps','Koraci',s.toLocaleString('hr')]);
- const goals=(hasFood()?['p','kcal','c','f'].filter(k=>g[k]):[]).concat(wg?['water']:[],sg?['steps']:[]);
- return{H,goals,all:goals.length>1&&goals.every(k=>H.some(h=>h[0]==k)),macros:hasFood()&&['p','kcal','c','f'].filter(k=>g[k]).length>0&&['p','kcal','c','f'].filter(k=>g[k]).every(k=>H.some(h=>h[0]==k))}}
+  if(TRK(P).food=='full'&&near(v.c,g.c,.1))H.push(['c','Ugljikohidrati',`${v.c} / ${g.c} g`]);if(TRK(P).food=='full'&&near(v.f,g.f,.1))H.push(['f','Masti',`${v.f} / ${g.f} g`])}
+ const w=dayVal('water',d,'ml',L)||0,wg=TRK(P).water?+P.water||0:0;if(wg&&w>=wg)H.push(['water','Voda',`${(w/1000).toLocaleString('hr')} L`]);
+ const s=dayVal('steps',d,'n',L)||0,sg=TRK(P).steps?+P.steps||0:0;if(sg&&s>=sg)H.push(['steps','Koraci',s.toLocaleString('hr')]);
+ const MK=TRK(P).food=='kcal'?['p','kcal']:['p','kcal','c','f'];const goals=(hasFood()?MK.filter(k=>g[k]):[]).concat(wg?['water']:[],sg?['steps']:[]);
+ return{H,goals,all:goals.length>1&&goals.every(k=>H.some(h=>h[0]==k)),macros:hasFood()&&MK.filter(k=>g[k]).length>0&&MK.filter(k=>g[k]).every(k=>H.some(h=>h[0]==k))}}
 function goalCheck(){if(ROLE!='client'||!PROG)return;const t=today(),k='kfitk-hit-'+(CID||'')+'-'+t,seen=LS.get(k,[]),R=dayHits(t),nw=R.H.filter(h=>!seen.includes(h[0]));
  if(!nw.length&&(!R.all||seen.includes('all')))return;
  const ids=[...new Set([...seen,...R.H.map(h=>h[0])])];
@@ -76,5 +79,5 @@ function goalCheck(){if(ROLE!='client'||!PROG)return;const t=today(),k='kfitk-hi
 
 /* odstupanja na početnom ekranu: jedan redak, otvara se na dodir (manje gužve) */
 let SLIPOPEN=false;
-function slipsFold(){const c=slipsCard();if(!c)return'';const n=slipTot(slipOf(today())||{c:{}});
+function slipsFold(){if(!TRK().slips)return'';const c=slipsCard();if(!c)return'';const n=slipTot(slipOf(today())||{c:{}});
  return `<details class="fold card" style="padding:0" ${SLIPOPEN?'open':''} ontoggle="SLIPOPEN=this.open"><summary class="between" style="padding:16px 18px"><span class="row" style="gap:10px">${I('check','sm')}<span class="b s">Odstupanja od plana</span></span><span class="xs mute">${n?'danas '+n:'danas ništa'} ${I('chev','sm')}</span></summary><div style="padding:0 2px 2px">${c.replace(/^(\s*)<div class="card/,'$1<div class="slipin card')}</div></details>`}

@@ -248,7 +248,7 @@ function homeView(){const c=(ME&&ME.client)||{},h=new Date().getHours(),hi=h<11?
  else if(T.day)tw=`<div class="kick">Današnji trening${T.moved?' · premješten':''}</div><h2 style="margin:4px 0 2px">${esc(T.day.name)}</h2><p class="s mute">${T.day.ex.length} vježbi, ${T.day.ex.reduce((s,e)=>s+(+e.s||1),0)} serija, oko ${estMin(T.day)} min</p><button class="btn acc full" style="margin-top:12px" onclick="startW('${T.day.id}')">${I('play')} Kreni s treningom</button>`;
  else if((PROG.days||[]).length)tw=`<div class="kick">Danas</div><h2 style="margin-top:4px">Dan odmora</h2><p class="s mute">Šetnja, istezanje i dovoljno vode.${T.next?' Sljedeće: <b>'+esc(T.next.day.name)+'</b> ('+WD[wdi(T.next.date)]+')':''}</p><button class="btn ghost full" style="margin-top:12px" onclick="go('train')">Ipak treniraj ili premjesti trening</button>`;
  else tw=`<div class="kick">Program</div><h2 style="margin-top:4px">Uskoro stiže</h2><p class="s mute">Trener ti priprema program. Do tada možeš pratiti vodu, korake i težinu.</p>`;
- const ex=expiryCard(),pc=planCard(),ci=ciDue&&wdi(today())>=4?`<button class="card tap" onclick="checkinM()">${I('heart')}<div style="flex:1"><div class="b">Tjedni check-in</div><p class="s mute">2 minute: san, energija, apetit, bilješka za trenera</p></div>${I('chev')}</button>`:'';
+ const ex=expiryCard(),pc=planCard(),ci=TRK().ci&&ciDue&&wdi(today())>=4?`<button class="card tap" onclick="checkinM()">${I('heart')}<div style="flex:1"><div class="b">Tjedni check-in</div><p class="s mute">2 minute: san, energija, apetit, bilješka za trenera</p></div>${I('chev')}</button>`:'';
  const weekMini=(PROG.days||[]).length?`<div class="wkmini"><span class="xs mute">Ovaj tjedan <b style="color:var(--ink)">${done} / ${plan||'—'}</b>${st>1?` · niz ${st} dana`:''}</span><div class="dots">${WD.map((w,i)=>{const d=addD(monday(),i),has=byKind('workout').some(r=>r.day==d),pl=wk.some(x=>x.date==d&&!x.done);return `<span class="${has?'on':pl?'pl':''} ${d==today()?'td':''}">${w[0]}</span>`}).join('')}</div></div>`:'';
  return `<div class="stack">
 ${ex||pc||ci}${(planNudge(),'')}
@@ -258,13 +258,13 @@ ${PROG.msg?`<div class="card hero"><div class="row" style="align-items:flex-star
 <div class="kick" style="margin:8px 0 -4px">Danas</div>
 ${foodCard()}
 ${waterCard()}
-<div class="grid2">${statCard('steps','Koraci',dayVal('steps',today(),'n'),PROG.steps?'cilj '+PROG.steps.toLocaleString('hr-HR'):'','logSteps()')}${statCard('scale','Težina',lastW()?n1(lastW().data.kg)+' kg':null,goalLine(),'logWeight()')}</div>
+<div class="grid2">${TRK().steps?statCard('steps','Koraci',dayVal('steps',today(),'n'),PROG.steps?'cilj '+PROG.steps.toLocaleString('hr-HR'):'','logSteps()'):''}${statCard('scale','Težina',lastW()?n1(lastW().data.kg)+' kg':null,goalLine(),'logWeight()')}</div>
 ${slipsFold()}
 ${nx&&daysTo(nx.d)<=2?`<div class="card"><div class="row">${I('cal')}<div style="flex:1"><div class="kick">Trening s trenerom</div><p class="b" style="margin-top:2px">${WD[wdi(nx.d)]} ${fmt(nx.d)} · ${esc(nx.tm||'')}</p></div><span class="chip">${daysTo(nx.d)==0?'danas':daysTo(nx.d)==1?'sutra':'za '+daysTo(nx.d)+' d'}</span></div></div>`:''}
 </div>`}
 function goalLine(){const s=setts(),w=lastW();if(!w)return'';if(s.goalKg){const d=+w.data.kg-s.goalKg;return Math.abs(d)<.05?'cilj postignut!':'do cilja '+n1(Math.abs(d))+' kg'}return w.day==today()?'danas':fmt(w.day)}
 function statCard(i,l,v,sub,fn){return `<button class="card tap" style="display:block" onclick="${fn}"><div class="between"><span class="kick">${l}</span>${I(i,'sm')}</div><div class="big" style="margin-top:8px;font-size:28px">${v==null?'<span class="mute">—</span>':typeof v=='number'?v.toLocaleString('hr-HR'):v}</div><p class="xs mute" style="margin-top:2px">${sub?sub+' · ':''}<span style="color:var(--acc)">upiši</span></p></button>`}
-function waterCard(){const ml=dayVal('water',today(),'ml')||0,g=PROG.water||3000,gl=PROG.glass||250,p=Math.min(1,ml/g),C=2*Math.PI*42;
+function waterCard(){if(!TRK().water)return'';const ml=dayVal('water',today(),'ml')||0,g=PROG.water||3000,gl=PROG.glass||250,p=Math.min(1,ml/g),C=2*Math.PI*42;
  return `<div class="card"><div class="water-wrap"><div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="var(--water-soft)" stroke-width="9"/><circle cx="48" cy="48" r="42" fill="none" stroke="var(--water)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" style="transition:stroke-dashoffset .4s"/></svg><div class="v"><div><div class="b tnum" style="font-size:20px">${(ml/1000).toLocaleString('hr-HR',{maximumFractionDigits:2})} L</div><div class="xs mute">od ${(g/1000).toLocaleString('hr-HR')} L</div></div></div></div>
 <div style="flex:1;display:grid;gap:8px;min-width:0"><div class="row" style="color:var(--water)">${I('drop')}<span class="b" style="color:var(--ink)">Voda</span>${p>=1?'<span class="chip ok">Cilj!</span>':''}</div>
 <div class="row" style="gap:6px"><button class="btn sm icon" aria-label="Manje" onclick="water(-${gl})">${I('minus','sm')}</button><button class="btn sm" style="flex:1;background:var(--water-soft);color:var(--water);padding:0 8px" onclick="water(${gl})">+ ${gl} ml</button><button class="btn sm" style="background:var(--water-soft);color:var(--water);padding:0 8px" onclick="water(500)">+ 0,5 L</button></div></div></div></div>`}
@@ -325,7 +325,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='55';
+const APPV='56';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
