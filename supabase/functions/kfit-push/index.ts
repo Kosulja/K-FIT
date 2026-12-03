@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
       const hasFood = TR.food !== 'off' && ['kT', 'pT', 'kR', 'pR'].some((k) => +prog[k] > 0);
       const pGoal = +(trainDay ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
       const W = { goal: +prog.water || 3000, v: +(day('water')?.ml || 0) }, S2 = { goal: stepsOn ? +prog.steps || 0 : 0, d: day('steps') }, F = day('food');
-      const tm = logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
+      const mvd = logs.find((l: any) => l.id === 'move-' + Z.mon)?.data || {}, mtm = mvd.tm || {}, mvm = mvd.map || {};
+      const tm = (Object.entries(mtm) as [string, string][]).find(([k]) => k.endsWith('|' + plan[0]?.id) && (mvm[k] || k.split('|')[0]) === t)?.[1] || logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
 
       // ton: poticati, ne prigovarati. Prvo ono što je dobro, onda koliko još fali i kako to lako zatvoriti.
       if (force === 9 && ptx && !doneToday) {

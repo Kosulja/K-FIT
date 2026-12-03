@@ -245,7 +245,7 @@ function homeView(){const c=(ME&&ME.client)||{},h=new Date().getHours(),hi=h<11?
  const ciDue=!byKind('checkin').some(r=>r.day>=addD(today(),-6));
  let tw;
  if(T.done)tw=`<div class="between"><div style="min-width:0"><div class="kick">Današnji trening</div><h2 style="margin-top:4px">${esc(T.done.data.name)}</h2><p class="s mute">${T.done.data.dur||'—'} min · ${vol(T.done).toLocaleString('hr-HR')} kg${(T.done.data.prs||[]).length?' · <span class="pr">'+T.done.data.prs.length+' PR</span>':''}</p></div><span class="chip ok">${I('check','sm')} Gotovo</span></div><button class="btn ghost full" style="margin-top:12px" onclick="resumeW('${T.done.id}')">${I('play','sm')} Nastavi trening</button>`;
- else if(T.day)tw=`<div class="kick">Današnji trening${T.moved?' · premješten':''}</div><h2 style="margin:4px 0 2px">${esc(T.day.name)}</h2><p class="s mute">${T.day.ex.length} vježbi, ${T.day.ex.reduce((s,e)=>s+(+e.s||1),0)} serija, oko ${estMin(T.day)} min</p><button class="btn acc full" style="margin-top:12px" onclick="startW('${T.day.id}')">${I('play')} Kreni s treningom</button>`;
+ else if(T.day)tw=`<div class="between"><div class="kick">Današnji trening${T.tm?' · '+T.tm:''}${T.moved?' · promijenjen termin':''}</div>${T.k?`<button class="xs" style="color:var(--acc);font-weight:600" onclick="itemM('${T.k}')">Promijeni termin</button>`:''}</div><h2 style="margin:4px 0 2px">${esc(T.day.name)}</h2><p class="s mute">${T.day.ex.length} vježbi, ${T.day.ex.reduce((s,e)=>s+(+e.s||1),0)} serija, oko ${estMin(T.day)} min</p><button class="btn acc full" style="margin-top:12px" onclick="startW('${T.day.id}')">${I('play')} Kreni s treningom</button>`;
  else if((PROG.days||[]).length)tw=`<div class="kick">Danas</div><h2 style="margin-top:4px">Dan odmora</h2><p class="s mute">Šetnja, istezanje i dovoljno vode.${T.next?' Sljedeće: <b>'+esc(T.next.day.name)+'</b> ('+WD[wdi(T.next.date)]+')':''}</p><button class="btn ghost full" style="margin-top:12px" onclick="go('train')">Ipak treniraj ili premjesti trening</button>`;
  else tw=`<div class="kick">Program</div><h2 style="margin-top:4px">Uskoro stiže</h2><p class="s mute">Trener ti priprema program. Do tada možeš pratiti vodu, korake i težinu.</p>`;
  const ex=expiryCard(),pc=planCard(),ci=TRK().ci&&ciDue&&wdi(today())>=4?`<button class="card tap" onclick="checkinM()">${I('heart')}<div style="flex:1"><div class="b">Tjedni check-in</div><p class="s mute">2 minute: san, energija, apetit, bilješka za trenera</p></div>${I('chev')}</button>`:'';
@@ -325,7 +325,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='57';
+const APPV='58';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

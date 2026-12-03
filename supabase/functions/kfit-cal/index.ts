@@ -35,12 +35,12 @@ Deno.serve(async (req) => {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     for (const r of logs.filter((x: any) => x.kind === 'plan')) {
       const mon = r.day, tm = r.data?.tm || '18:00', wd = r.data?.wd || {};
-      const mv = (logs.find((x: any) => x.id === 'move-' + mon)?.data?.map) || {};
+      const mvd = logs.find((x: any) => x.id === 'move-' + mon)?.data || {}, mv = mvd.map || {}, mtm = mvd.tm || {};
       for (const id of Object.keys(wd)) for (const i of wd[id] || []) {
         const orig = addD(mon, i), k = orig + '|' + id, m = mv[k];
         if (m === 'skip') continue;
-        const d = m || orig, dur = Math.max(45, Math.min(120, exN(id) * 10 + 15));
-        ev.push('BEGIN:VEVENT', `UID:kfit-${cid}-${orig}-${id}@k-fit`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Europe/Zagreb:${dt(d, tm)}`, `DTEND;TZID=Europe/Zagreb:${dt(d, tm, dur)}`,
+        const d = m || orig, tt = mtm[k] || tm, dur = Math.max(45, Math.min(120, exN(id) * 10 + 15));
+        ev.push('BEGIN:VEVENT', `UID:kfit-${cid}-${orig}-${id}@k-fit`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Europe/Zagreb:${dt(d, tt)}`, `DTEND;TZID=Europe/Zagreb:${dt(d, tt, dur)}`,
           fold(`SUMMARY:${esc('K-FIT: ' + name(id))}`), fold(`DESCRIPTION:${esc('Otvori trening u aplikaciji: ' + APP)}`), `URL:${APP}`,
           'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT1H', fold(`DESCRIPTION:${esc('Za sat vremena: ' + name(id))}`), 'END:VALARM', 'END:VEVENT');
       }
