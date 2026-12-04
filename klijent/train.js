@@ -162,7 +162,7 @@ ${t.why?`<div class="why">${I('bolt','sm')}<span>${esc(t.why)}</span></div>`:''}
 <div class="card stack"><label class="f">Koliko je bilo teško? (RPE 1–10)<div class="scale" id="rpe">${[5,6,7,8,9,10].map(n=>`<button type="button" class="${dr.rpe==n?'on':''}" onclick="dSet('rpe',${n})">${n}</button>`).join('')}</div></label>
 <label class="f">Bilješka za trenera<textarea class="inp" id="wnote" placeholder="Npr. bol u ramenu, povećati težinu…">${esc(dr.note||'')}</textarea></label></div></div></main>
 <div class="wbar"><div class="in"><div style="flex:1"><div class="xs mute tnum" style="margin-bottom:6px">${done} / ${all} serija</div><div class="bar"><i style="width:${all?done/all*100:0}%"></i></div></div><button class="btn ${all&&done>=all?'acc':'ghost'}" onclick="finishW()">${I('check','sm')} Završi trening</button></div></div>`;
- $$('.sets .inp').forEach(i=>i.oninput=()=>upd(d=>{if(i.dataset.c)d.ex[i.dataset.e].cardio[i.dataset.c]=i.value;else d.ex[i.dataset.e].sets[i.dataset.s][i.dataset.f]=i.value}));
+ $$('.sets .inp').forEach(i=>{i.oninput=()=>upd(d=>{if(i.dataset.c)d.ex[i.dataset.e].cardio[i.dataset.c]=i.value;else{d.ex[i.dataset.e].sets[i.dataset.s][i.dataset.f]=i.value;prRecalc(d,d.ex[i.dataset.e])}});if(!i.dataset.c)i.onchange=()=>keepScroll(workoutView)});
  $('#wnote').oninput=e=>upd(d=>d.note=e.target.value);
  $$('[data-cn]').forEach(t=>t.oninput=()=>upd(d=>d.ex[t.dataset.cn].cn=t.value));
  clearInterval(window.TICK);const tk=()=>{const c=$('#clk');if(!c){clearInterval(window.TICK);return}c.textContent=mmss((Date.now()-dr.t0)/1000)};tk();window.TICK=setInterval(tk,1000)}
@@ -184,8 +184,8 @@ function prCheck(e,s){const H=exHist(exKey(e));if(!H.length)return null;
  if(e.bw&&!+s.kg){const mr=Math.max(0,...H.flatMap(h=>(h.e.sets||[]).map(x=>+x.r||0)));if(+s.r>mr&&mr>0)return `Najviše ponavljanja dosad: ${s.r}`}return null}
 function setOk(ei,si,force){unlockAudio();let restS=0,next='',pr=null,chg=false;
  const d=upd(d=>{const e=d.ex[ei],x=e.sets[si];if(force)x.ok=true;else{if(!x.ok&&x.r===''&&e.type!='time')x.r=String(x.tr||parseR(e.r).lo||'');if(!x.ok&&x.t===''&&e.type=='time')x.t=String(x.tt||e.tgt.t||'');x.ok=!x.ok}
-  if(!x.ok)delete x.at;
-  if(x.ok){x.at=Date.now();if(st().effort!='off'&&x.e!=='')x.es=st().effort;pr=prCheck(e,x);if(pr){d.prs=(d.prs||[]).filter(p=>p.k!=exKey(e));d.prs.push({k:exKey(e),n:e.n,t:pr})}
+  if(!x.ok){delete x.at;prRecalc(d,e)}
+  if(x.ok){x.at=Date.now();if(st().effort!='off'&&x.e!=='')x.es=st().effort;const b4=(d.prs||[]).find(p=>p.k==exKey(e));prRecalc(d,e);const af=(d.prs||[]).find(p=>p.k==exKey(e));pr=af&&(!b4||b4.t!=af.t)?af.t:null;
    const grp=e.ss?d.ex.map((y,i)=>[y,i]).filter(([y])=>y.ss==e.ss):[[e,ei]];
    const pairDone=grp.every(([y])=>!y.sets[si]||y.sets[si].ok);
    if(pairDone){restS=Math.max(...grp.map(([y])=>y.rest||0));const nx=grp.map(([y])=>y).find(y=>y.sets.some(z=>!z.ok))||d.ex.find(y=>y.type=='cardio'?!y.cardio.ok:y.sets.some(z=>!z.ok));next=nx?exName(nx):'';chg=!!nx&&!grp.some(([y])=>y===nx)}
@@ -196,7 +196,11 @@ function setOk(ei,si,force){unlockAudio();let restS=0,next='',pr=null,chg=false;
  keepScroll(workoutView)}
 const st=()=>setts();
 function cardioOk(ei){upd(d=>{const c=d.ex[ei].cardio;if(!c.ok&&c.min==='')c.min=String(d.ex[ei].tgt.cmin||'');c.ok=!c.ok});keepScroll(workoutView)}
-function addSet(ei,n){upd(d=>{const S=d.ex[ei].sets;if(n>0){const p=S[S.length-1]||{};S.push({kg:p.kg||'',r:'',t:'',e:'',ok:false,tr:p.tr||'',tt:p.tt||''})}else if(S.length>1)S.pop()});keepScroll(workoutView)}
+function addSet(ei,n){upd(d=>{const S=d.ex[ei].sets;if(n>0){const p=S[S.length-1]||{};S.push({kg:p.kg||'',r:'',t:'',e:'',ok:false,tr:p.tr||'',tt:p.tt||''})}else if(S.length>1)S.pop();prRecalc(d,d.ex[ei])});keepScroll(workoutView)}
+/* rekord se uvijek računa iz trenutnih (odrađenih) serija: ispravak kilaže ili brisanje serije ga makne */
+function prRecalc(d,e){const k=exKey(e);d.prs=(d.prs||[]).filter(p=>p.k!=k);let best=null,bs=-1;const ix=LOGS.findIndex(r=>r.id==d.id),own=ix>=0?LOGS.splice(ix,1)[0]:null;
+ try{(e.sets||[]).forEach(x=>{if(!x.ok)return;const t=prCheck(e,x);if(!t)return;const sc=(+x.kg||0)*(1+(+x.r||0)/30)+(+x.t||0);if(sc>bs){bs=sc;best=t}})}finally{if(own)LOGS.splice(ix,0,own)}
+ if(best)d.prs.push({k,n:e.n,t:best})}
 async function cancelW(){if(!await ask('Odustati od treninga? Upisani podaci neće se spremiti.','Odustani',1))return;LS.del(DK);clearInterval(window.TICK);restDone(true,true);wake(false);liveSet(false);go('train')}
 async function finishW(){const d=getDr();{const tot=d.ex.reduce((a,e)=>a+(e.type=='cardio'?1:e.sets.length),0),dn=d.ex.reduce((a,e)=>a+(e.type=='cardio'?(e.cardio&&e.cardio.ok?1:0):e.sets.filter(x=>x.ok).length),0);if(dn<tot&&!await ask(`Odradio si ${dn} od ${tot} serija. Želiš li stvarno završiti trening? Ako samo čekaš odmor, odustani.`,'Završi trening',1))return}
  const ex=d.ex.map(e=>e.type=='cardio'?{id:e.id,lib:e.lib,n:e.n,custom:e.custom,type:'cardio',...(e.swapFrom?{swapFrom:{lib:e.swapFrom.lib,n:e.swapFrom.n},swapWhy:e.swapWhy}:{}),mus:e.mus,mus2:e.mus2,cardio:e.cardio.ok||e.cardio.min!==''?{min:num(e.cardio.min)||0,kmh:num(e.cardio.kmh),km:num(e.cardio.km)}:null,tgt:e.tgt}
@@ -204,6 +208,7 @@ async function finishW(){const d=getDr();{const tot=d.ex.reduce((a,e)=>a+(e.type
    cn:(e.cn||'').trim(),...(e.cr?{cr:e.cr}:{}),rest:restSum(d,d.ex.indexOf(e)),
    sets:e.sets.map((x,si)=>({x,si})).filter(({x})=>x.ok||(e.type=='time'?x.t!=='':x.r!=='')).map(({x,si})=>{const o={kg:num(x.kg)||0};if(e.type=='time')o.t=+x.t||0;else o.r=+x.r||0;if(x.e!==''&&x.e!=null){o.e=num(x.e);o.es=x.es||setts().effort}const rs=restBefore(d,d.ex.indexOf(e),si);if(rs!=null)o.rs=rs;return o})}).filter(e=>e.type=='cardio'?e.cardio:e.sets.length);
  if(!ex.length&&!await ask('Nijedna serija nije upisana. Svejedno spremiti?','Spremi'))return;
+ d.ex.forEach(e=>{if(e.type!='cardio')prRecalc(d,e)});
  const r={id:d.id,kind:'workout',day:today(),data:{dayId:d.dayId,name:d.name,dur:Math.max(1,Math.round((Date.now()-d.t0)/60000)),hr:new Date(d.t0).getHours(),rpe:d.rpe||null,bw:d.bw,note:(d.note||'').trim(),...(d.ncr?{ncr:d.ncr}:{}),prs:d.prs||[],ex}};
  clearInterval(window.TICK);LS.del(DK);restDone(true,true);wake(false);await put(r);liveSet(false);VIEW='home';render();scrollTo(0,0);summaryM(r)}
 function summaryM(r){const d=r.data,sets=d.ex.reduce((a,e)=>a+(e.sets||[]).length,0);if(d.prs.length)setTimeout(confetti,250);
