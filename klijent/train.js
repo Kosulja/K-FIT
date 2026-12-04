@@ -148,7 +148,7 @@ function workTimer(ei,si){const d=getDr(),e=d.ex[ei],s=e.sets[si],tgt=+s.tt||+e.
  o.querySelector("[data-wcancel]").onclick=()=>close(o);
  o.querySelector("[data-wstop]").onclick=()=>{const held=Math.round((Date.now()-t0)/1000);close(o);upd(d=>{d.ex[ei].sets[si].t=held});setOk(ei,si,true)}}
 
-function workoutView(){const dr=getDr();if(!dr){VIEW='train';return render()}setTimeout(rtRestore,0);const st=setts(),eff=st.effort!='off'?st.effort:null;
+function workoutView(){const dr=getDr();if(!dr){VIEW='train';return render()}setTimeout(rtRestore,0);if(!workoutView.asked&&dr.t0&&ds(new Date(dr.t0))<today()){workoutView.asked=1;setTimeout(async()=>{if(await ask(`Trening „${dr.name}” započeo si ${WD[wdi(ds(new Date(dr.t0)))]} ${fmt(ds(new Date(dr.t0)))} i nije završen. Spremiti ga kao odrađen tog dana?`,'Spremi'))finishW()},400)}const st=setts(),eff=st.effort!='off'?st.effort:null;
  const done=dr.ex.reduce((s,e)=>s+(e.type=='cardio'?(e.cardio.ok?1:0):e.sets.filter(x=>x.ok).length),0),all=dr.ex.reduce((s,e)=>s+(e.type=='cardio'?1:e.sets.length),0);
  const G=[];dr.ex.forEach((e,i)=>{const g=G[G.length-1];if(e.ss&&g&&dr.ex[g[0]].ss==e.ss)g.push(i);else G.push([i])});
  const exHtml=(ei,lab)=>{const e=dr.ex[ei],t=e.tgt||{},fin=e.type=='cardio'?e.cardio.ok:e.sets.every(x=>x.ok);
@@ -215,7 +215,9 @@ async function finishW(){const d=getDr();{const tot=d.ex.reduce((a,e)=>a+(e.type
    sets:e.sets.map((x,si)=>({x,si})).filter(({x})=>x.ok||(e.type=='time'?x.t!=='':x.r!=='')).map(({x,si})=>{const o={kg:num(x.kg)||0};if(e.type=='time')o.t=+x.t||0;else o.r=+x.r||0;if(x.e!==''&&x.e!=null){o.e=num(x.e);o.es=x.es||setts().effort}const rs=restBefore(d,d.ex.indexOf(e),si);if(rs!=null)o.rs=rs;return o})}).filter(e=>e.type=='cardio'?e.cardio:e.sets.length);
  if(!ex.length&&!await ask('Nijedna serija nije upisana. Svejedno spremiti?','Spremi'))return;
  d.ex.forEach(e=>{if(e.type!='cardio')prRecalc(d,e)});
- const r={id:d.id,kind:'workout',day:today(),data:{dayId:d.dayId,name:d.name,dur:Math.max(1,Math.round((Date.now()-d.t0)/60000)),hr:new Date(d.t0).getHours(),rpe:d.rpe||null,bw:d.bw,note:(d.note||'').trim(),...(d.ncr?{ncr:d.ncr}:{}),prs:d.prs||[],ex}};
+ /* trening se sprema na dan kad je započet; ako je završen tek sutradan ili nakon više sati, trajanje se računa do zadnje odrađene serije */
+ const ats=d.ex.flatMap(e=>(e.sets||[]).map(x=>+x.at||0)).filter(Boolean),lastAt=ats.length?Math.max(...ats):0,span=Date.now()-d.t0,durMin=span>3*3600e3?(lastAt>d.t0?Math.round((lastAt-d.t0)/60000)+3:null):Math.max(1,Math.round(span/60000)),wday=d.t0?ds(new Date(d.t0)):today();
+ const r={id:d.id,kind:'workout',day:wday,data:{dayId:d.dayId,name:d.name,dur:durMin,hr:new Date(d.t0).getHours(),rpe:d.rpe||null,bw:d.bw,note:(d.note||'').trim(),...(d.ncr?{ncr:d.ncr}:{}),prs:d.prs||[],ex}};
  clearInterval(window.TICK);LS.del(DK);restDone(true,true);wake(false);await put(r);liveSet(false);VIEW='home';render();scrollTo(0,0);summaryM(r)}
 function summaryM(r){const d=r.data,sets=d.ex.reduce((a,e)=>a+(e.sets||[]).length,0);if(d.prs.length)setTimeout(confetti,250);
  sheet(`<div class="stack">${sheetHd('Trening spremljen')}<div class="grid3"><div class="card flat" style="padding:10px"><div class="xs mute">Trajanje</div><div class="b">${d.dur} min</div></div><div class="card flat" style="padding:10px"><div class="xs mute">Serije</div><div class="b">${sets}</div></div><div class="card flat" style="padding:10px"><div class="xs mute">Volumen</div><div class="b">${vol(r).toLocaleString('hr-HR')} kg</div></div></div>
