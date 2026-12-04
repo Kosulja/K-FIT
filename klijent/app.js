@@ -146,7 +146,7 @@ function shell(inner,tabs){if(tabs===undefined&&ROLE=='coach'&&typeof coachTabs=
 function exitDemo(){LS.set('kfitk-demo-on',false);location.href=location.pathname}
 function resetDemo(){LS.del('kfitk-demo6');LS.del(DK);MEMDB=null;if(PREVIEW){VIEW='home';return enter()}location.reload()}
 let DROLE=null;function demoSwitch(){DROLE=ROLE=='coach'?'client':'coach';LS.set('kfitk-demo-role',DROLE);if(PREVIEW){VIEW='home';COACH.sel=null;return enter()}location.reload()}
-let AFTER=[];const after=f=>AFTER.push(f);function afterRender(){const a=AFTER;AFTER=[];a.forEach(f=>{try{f()}catch(e){console.error(e)}})}
+let AFTER=[];const after=f=>AFTER.push(f);function afterRender(){const a=AFTER;AFTER=[];a.forEach(f=>{try{f()}catch(e){console.error(e)}});if(VIEW=='workout'&&typeof rtRestore=='function')rtRestore()}
 
 async function enter(){
  app.innerHTML=`<div class="center empty">Učitavam…</div>`;
@@ -325,7 +325,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='59';
+const APPV='60';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -379,3 +379,18 @@ function addEyes(){document.querySelectorAll('input[type=password]:not([data-eye
 new MutationObserver(addEyes).observe(document.documentElement,{childList:true,subtree:true});addEyes();
 
 function evidTheme(){try{const f=document.getElementById('evid');f&&f.contentWindow&&f.contentWindow.kfitAcc&&f.contentWindow.kfitAcc()}catch(e){}}
+
+/* Android tipka „natrag”: zatvara otvoreni prozor (video, odabir…), vraća na početni ekran,
+   a tijekom treninga ništa ne prekida. Izlaz iz aplikacije tek nakon dva pritiska na početnom ekranu. */
+(function(){if(!history.pushState)return;let armed=0;
+ const guard=()=>{try{history.pushState({kfit:1},'')}catch(e){}};
+ addEventListener('load',()=>{try{history.replaceState({kfit:0},'')}catch(e){}guard()});
+ addEventListener('popstate',()=>{
+  const ovs=[...document.querySelectorAll('.ov')];
+  if(ovs.length){const o=ovs[ovs.length-1],x=o.querySelector('[data-x]');if(x)x.click();else close(o);return guard()}
+  if(typeof VIEW!='undefined'&&VIEW=='workout'){toast('Trening je u tijeku. Za kraj stisni „Završi trening”.',2200);return guard()}
+  const home=ROLE=='coach'?null:'home';
+  if(home&&VIEW&&VIEW!=home){go(home);return guard()}
+  if(Date.now()-armed<2000){history.back();return}
+  armed=Date.now();toast('Pritisni još jednom za izlaz.',1800);guard()});
+})();

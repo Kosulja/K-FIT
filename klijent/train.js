@@ -115,14 +115,20 @@ const GO_S=10,GO_EX=45; /* nova serija iste vježbe 10 s, prelazak na novu vjež
 function restBar(lbl,btns){const el=$('#rest');el.innerHTML=`<div class="in"><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><span class="t tnum" id="rt"></span><div style="min-width:0"><div class="xs b" style="opacity:.7">${lbl}</div><div class="xs ell" id="rn"></div></div></div><div class="rb"><i id="rbar"></i></div></div>${btns}</div>`;el.classList.add('on')}
 function startRest(sec,next,ei,si,chg){if(!sec)return;restFin();RT={ph:'rest',t0:Date.now(),end:Date.now()+sec*1000,total:sec,next,ei,si,chg};
  restBar('ODMOR','<button onclick="restAdd(-15)">−15</button><button onclick="restAdd(15)">+15</button><button onclick="restDone(true)">Preskoči</button>');
- tickRest();clearInterval(RTI);RTI=setInterval(tickRest,250)}
+ rtSave();tickRest();clearInterval(RTI);RTI=setInterval(tickRest,250)}
 function restFin(){if(!RT||RT.ph!='rest'||RT.ei==null)return;const rs=Math.min(900,Math.round((Date.now()-RT.t0)/1000)),ei=RT.ei,si=RT.si;RT.ei=null;
  try{upd(d=>{const x=d.ex[ei]&&d.ex[ei].sets[si];if(x)x.ra=rs})}catch(e){}}
 function tickRest(){if(!RT)return;const left=(RT.end-Date.now())/1000;
  if(left<=0)return RT.ph=='rest'?restDone():goEnd();
  const t=$('#rt');if(!t)return;t.textContent=RT.ph=='go'&&left<60?Math.ceil(left):mmss(Math.ceil(left));$('#rn').textContent=RT.next?'Sljedeće: '+RT.next:'';$('#rbar').style.width=(100-left/RT.total*100)+'%'}
-function restAdd(s){if(!RT||RT.ph!='rest')return;RT.end+=s*1000;RT.total=Math.max(RT.total,(RT.end-Date.now())/1000);tickRest()}
-function restHide(){RT=null;clearInterval(RTI);const el=$('#rest');el.classList.remove('on');el.innerHTML=''}
+function restAdd(s){if(!RT||RT.ph!='rest')return;RT.end+=s*1000;RT.total=Math.max(RT.total,(RT.end-Date.now())/1000);rtSave();tickRest()}
+function rtSave(){try{RT?LS.set('kfitk-rt',RT):LS.del('kfitk-rt')}catch(e){}}
+/* Android: aplikacija se zna zatvoriti (tipka natrag, prebacivanje) — odmor nastavlja gdje je stao */
+function rtRestore(){if(RT||!getDr())return;const s=LS.get('kfitk-rt',null);if(!s||!s.end)return;const now=Date.now();
+ if(s.end<=now){if(s.ph=='rest'&&s.ei!=null){RT=s;RT.t0=Math.max(s.t0,now-s.total*1000);restFin()}RT=null;LS.del('kfitk-rt');return}
+ RT=s;if(s.ph=='go')restBar(s.total>GO_S?'NOVA VJEŽBA ZA':'NOVA SERIJA ZA','<button onclick="restDone()">Krećem</button>');else restBar('ODMOR','<button onclick="restAdd(-15)">−15</button><button onclick="restAdd(15)">+15</button><button onclick="restDone(true)">Preskoči</button>');
+ tickRest();clearInterval(RTI);RTI=setInterval(tickRest,250)}
+function restHide(){RT=null;LS.del('kfitk-rt');clearInterval(RTI);const el=$('#rest');el.classList.remove('on');el.innerHTML=''}
 function restDone(skip,cancel){if(!RT)return;const n=RT.next;
  if(RT.ph=='go')return restHide();
  if(cancel){RT.ei=null;return restHide()}
@@ -131,7 +137,7 @@ function restDone(skip,cancel){if(!RT)return;const n=RT.next;
  if(navigator.vibrate)navigator.vibrate([200,100,200]);beep();
  if(document.hidden){notify('Odmor gotov',n?'Sljedeće: '+n:'Idemo!');return restHide()}
  const gs=RT.chg?GO_EX:GO_S;RT={ph:'go',end:Date.now()+gs*1000,total:gs,next:n};
- restBar(gs>GO_S?'NOVA VJEŽBA ZA':'NOVA SERIJA ZA','<button onclick="restDone()">Krećem</button>');tickRest()}
+ restBar(gs>GO_S?'NOVA VJEŽBA ZA':'NOVA SERIJA ZA','<button onclick="restDone()">Krećem</button>');rtSave();tickRest()}
 function goEnd(){const n=RT&&RT.next;restHide();if(navigator.vibrate)navigator.vibrate(300);beep();toast('Kreni!'+(n?' '+n:''),1800)}
 
 /* — timer rada (vježbe na vrijeme) — */
@@ -142,7 +148,7 @@ function workTimer(ei,si){const d=getDr(),e=d.ex[ei],s=e.sets[si],tgt=+s.tt||+e.
  o.querySelector("[data-wcancel]").onclick=()=>close(o);
  o.querySelector("[data-wstop]").onclick=()=>{const held=Math.round((Date.now()-t0)/1000);close(o);upd(d=>{d.ex[ei].sets[si].t=held});setOk(ei,si,true)}}
 
-function workoutView(){const dr=getDr();if(!dr){VIEW='train';return render()}const st=setts(),eff=st.effort!='off'?st.effort:null;
+function workoutView(){const dr=getDr();if(!dr){VIEW='train';return render()}setTimeout(rtRestore,0);const st=setts(),eff=st.effort!='off'?st.effort:null;
  const done=dr.ex.reduce((s,e)=>s+(e.type=='cardio'?(e.cardio.ok?1:0):e.sets.filter(x=>x.ok).length),0),all=dr.ex.reduce((s,e)=>s+(e.type=='cardio'?1:e.sets.length),0);
  const G=[];dr.ex.forEach((e,i)=>{const g=G[G.length-1];if(e.ss&&g&&dr.ex[g[0]].ss==e.ss)g.push(i);else G.push([i])});
  const exHtml=(ei,lab)=>{const e=dr.ex[ei],t=e.tgt||{},fin=e.type=='cardio'?e.cardio.ok:e.sets.every(x=>x.ok);
