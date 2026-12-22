@@ -409,6 +409,12 @@ body.evid-on #top{position:fixed;left:0;right:0;top:0;z-index:40}
 #rest .t,.timer-big,.week .d .dn{font-family:'Hanken Grotesk',system-ui,sans-serif!important;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 #rest .t{font-size:32px}.timer-big{font-size:80px;letter-spacing:-.03em}
 .crep{margin:6px 0 0 22px;padding:8px 12px;border-left:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:0 10px 10px 0}
+/* mali ekrani (iPhone SE, 320 px) */
+#top .brand{white-space:nowrap;flex:none}
+@media(max-width:370px){#top>.chip{display:none}#top{gap:8px}}
+#tabs button{min-width:0}#tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{min-width:0;overflow-x:clip}main>*{min-width:0}
+@media(max-width:370px){main .between{flex-wrap:wrap;row-gap:8px}main .stack>*,main>*>*{min-width:0;max-width:100%}main{padding-left:12px;padding-right:12px}#tabs button{font-size:10.5px}.grid3 .card{padding:12px}h1{font-size:2rem}}
 </style>
 </head>
 <body class="enter">
