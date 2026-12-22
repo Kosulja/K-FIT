@@ -201,7 +201,7 @@ ${AUTHMODE!='re'?`<label class="f">${T('Lozinka','Password')}<input class="inp" 
 <div id="lerr" class="s" style="color:var(--bad)">${esc(msg||'')}</div>
 <button class="btn acc" type="submit">${m}</button>
 ${AUTHMODE=='in'?`<button type="button" class="xs mute" onclick="AUTHMODE='re';loginView()">${T('Zaboravljena lozinka?','Forgot password?')}</button>`:AUTHMODE=='re'?`<button type="button" class="xs mute" onclick="AUTHMODE='in';loginView()">${T('Natrag na prijavu','Back to sign in')}</button>`:''}
-<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0"><button type="button" class="btn ghost sm" onclick="LS.set('kfitk-demo-on',true);location.reload()">${I('play','sm')} ${T('Pogledaj demo','View demo')}</button></form></div>`;
+</form></div>`; /* demo samo preko tvog linka ?demo, klijenti ga na prijavi ne vide */
 $('#lg').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]'),em=toLogin($('#lem').value),pw=$('#lpw')&&$('#lpw').value,err=$('#lerr');
  if(!SB){err.textContent='Nema veze s bazom.';return}b.disabled=true;err.textContent='';
  try{if(AUTHMODE=='in'){let{error}=await SB.auth.signInWithPassword({email:em,password:pw});
@@ -328,7 +328,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='65';
+const APPV='66';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
