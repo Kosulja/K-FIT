@@ -129,9 +129,9 @@ const save=d=>{MEMDB=d;LS.set('kfitk-demo6',d)};
 /* — spremanje s redom čekanja (teretana bez signala) — */
 let OUT=LS.get('kfitk-out',{});
 async function put(r){r.data=r.data||{};const i=LOGS.findIndex(x=>x.id==r.id);if(i>=0)LOGS[i]=r;else LOGS.unshift(r);if(r.day==today()&&/^(food|water|steps)$/.test(r.kind))setTimeout(()=>{try{goalCheck()}catch(e){console.error(e)}},150);
- try{await API.put(CID,r);delete OUT[r.id]}catch(e){OUT[r.id]={c:CID,r};toast('Spremljeno na mobitel. Poslat ću kad bude interneta.')}LS.set('kfitk-out',OUT)}
-async function delLog(id){LOGS=LOGS.filter(x=>x.id!=id);delete OUT[id];LS.set('kfitk-out',OUT);try{await API.del(CID,id)}catch(e){}}
-async function flush(){for(const[k,v]of Object.entries(OUT)){try{await API.put(v.c,v.r);delete OUT[k]}catch(e){break}}LS.set('kfitk-out',OUT)}
+ try{await API.put(CID,r);delete OUT[r.id]}catch(e){const first=!Object.keys(OUT).length;OUT[r.id]={c:CID,r};if(first)toast('Nema interneta. Spremljeno na mobitel, poslat ću čim se vrati.')}LS.set('kfitk-out',OUT);snapSave();netBadge()}
+async function delLog(id){LOGS=LOGS.filter(x=>x.id!=id);delete OUT[id];try{await API.del(CID,id)}catch(e){OUT[id]={c:CID,del:1}}LS.set('kfitk-out',OUT);snapSave()}
+async function flush(){if(DEMO||!Object.keys(OUT).length)return;let n=0;for(const[k,v]of Object.entries(OUT)){try{if(v.del)await API.del(v.c,k);else await API.put(v.c,v.r);delete OUT[k];n++}catch(e){break}}LS.set('kfitk-out',OUT);if(n&&!Object.keys(OUT).length)toast('Sve spremljeno na server.');netBadge()}
 window.addEventListener('online',flush);
 
 const byKind=(k,L=LOGS)=>L.filter(r=>r.kind==k);
@@ -150,7 +150,7 @@ let AFTER=[];const after=f=>AFTER.push(f);function afterRender(){const a=AFTER;A
 
 async function enter(){
  app.innerHTML=`<div class="center empty">Učitavam…</div>`;
- let r;try{r=await API.claim()}catch(e){console.error(e);return loginView('Baza još nije pripremljena (pokreni supabase-klijenti.sql) ili nema interneta.')}
+ let r;try{r=await API.claim()}catch(e){console.error(e);const sn=snapGet();if(sn)return offlineStart(sn);return loginView('Nema interneta. Spoji se jednom na internet da se aplikacija pripremi za rad bez signala.')}
  ROLE=r.role;
  if(ROLE=='coach')return coachHome();
  if(ROLE=='new')return onboardView({email:r.email});
@@ -217,9 +217,9 @@ async function logout(){if(DEMO)return exitDemo();await SB.auth.signOut();AUTHMO
 
 /* ============ KLIJENT ============ */
 async function loadClient(){
- try{[ME,PROG,LOGS]=await Promise.all([API.me(),API.program(CID),API.logs(CID,addD(today(),-400))]);}catch(e){console.error(e);toast('Greška učitavanja.')}
+ let ok=0;try{[ME,PROG,LOGS]=await Promise.all([API.me(),API.program(CID),API.logs(CID,addD(today(),-400))]);ok=1}catch(e){console.error(e);const sn=snapGet();if(sn&&sn.cid==CID){ME=sn.me;PROG=sn.prog;LOGS=sn.logs;OFFLINE=1;toast('Bez interneta: prikazujem zadnje spremljene podatke.')}else toast('Greška učitavanja.')}
  PROG=PROG||EMPTY_PROG();LOGS=LOGS||[];
- Object.values(OUT).forEach(v=>{if(v.c==CID){const i=LOGS.findIndex(x=>x.id==v.r.id);if(i>=0)LOGS[i]=v.r;else LOGS.unshift(v.r)}});flush();
+ Object.entries(OUT).forEach(([k,v])=>{if(v.c!=CID)return;if(v.del){LOGS=LOGS.filter(x=>x.id!=k);return}const i=LOGS.findIndex(x=>x.id==v.r.id);if(i>=0)LOGS[i]=v.r;else LOGS.unshift(v.r)});flush();if(ok){OFFLINE=0;snapSave(1)}setTimeout(imgWarm,4000);
  const s=setts();applyTheme(s);LS.set('kfitk-theme',{theme:s.theme,acc:s.acc});
  if(s.lang&&s.lang!=LANG){LANG=s.lang;LS.set('kfitk-lang',LANG)}else if(!s.lang&&!DEMO)saveSet({lang:LANG});
  if(LS.get(DK,null))VIEW='workout';
@@ -325,7 +325,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='62';
+const APPV='63';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -394,3 +394,24 @@ function evidTheme(){try{const f=document.getElementById('evid');f&&f.contentWin
   if(Date.now()-armed<2000){history.back();return}
   armed=Date.now();toast('Pritisni još jednom za izlaz.',1800);guard()});
 })();
+
+/* ===== RAD BEZ INTERNETA =====
+   Nakon svake uspješne prijave spremamo kopiju (program, zadnjih ~4 mjeseca upisa, postavke) na mobitel.
+   Bez signala aplikacija se pokreće iz te kopije, upisi idu u red čekanja (OUT) i šalju se čim se internet vrati. */
+let OFFLINE=0,SNAPCLAIM=null;
+function snapSave(full){if(DEMO||ROLE!='client'||!CID)return;try{const from=addD(today(),-120),logs=LOGS.filter(x=>x.day>=from||x.kind=='settings');
+ const o={v:1,ts:Date.now(),cid:CID,until:UNTIL,me:ME,prog:PROG,logs,claim:SNAPCLAIM};localStorage.setItem('kfitk-snap',JSON.stringify(o))}catch(e){try{localStorage.removeItem('kfitk-snap')}catch(x){}}}
+function snapGet(){try{const o=JSON.parse(localStorage.getItem('kfitk-snap')||'null');return o&&o.cid?o:null}catch(e){return null}}
+function offlineStart(sn){ROLE='client';CID=sn.cid;UNTIL=sn.until||null;ME=sn.me;PROG=sn.prog||EMPTY_PROG();LOGS=sn.logs||[];OFFLINE=1;
+ Object.entries(OUT).forEach(([k,v])=>{if(v.c!=CID)return;if(v.del){LOGS=LOGS.filter(x=>x.id!=k);return}const i=LOGS.findIndex(x=>x.id==v.r.id);if(i>=0)LOGS[i]=v.r;else LOGS.unshift(v.r)});
+ const s=setts();applyTheme(s);if(LS.get(DK,null))VIEW='workout';render();netBadge();toast('Bez interneta. Sve što upišeš spremit će se kad se vrati signal.',3200)}
+function netBadge(){const n=Object.keys(OUT).length,b=document.getElementById('netb');const show=(!navigator.onLine||OFFLINE)||n>0;
+ if(!show){if(b)b.remove();return}const t=!navigator.onLine||OFFLINE?'Bez interneta':'Šaljem…';const h=`<span id="netb" class="chip warn" title="${n} upisa čeka slanje">${t}${n?' · '+n:''}</span>`;
+ if(b)b.outerHTML=h;else{const sp=document.querySelector('#top .sp');if(sp)sp.insertAdjacentHTML('beforebegin',h)}}
+addEventListener('online',()=>{if(OFFLINE&&ROLE=='client'){OFFLINE=0;loadClient()}else flush();netBadge()});
+addEventListener('offline',netBadge);
+addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)flush()});
+/* slike vježbi iz programa unaprijed na mobitel, da se vide i bez signala */
+function imgWarm(){if(DEMO||!('caches' in window)||!navigator.onLine)return;try{const ids=new Set();(PROG.days||[]).forEach(d=>(d.ex||[]).forEach(e=>{if(e.lib&&!String(e.lib).startsWith('c_'))ids.add(e.lib)}));
+ const urls=[...ids].flatMap(id=>[0,1].map(i=>new URL('vjezbe/'+encodeURI(id)+'/'+i+'.webp',location.href).href));
+ caches.open('kfit-klijent-img').then(c=>Promise.all(urls.map(u=>c.match(u).then(m=>m||fetch(u).then(x=>{if(x.ok)return c.put(u,x)}).catch(()=>{})))))}catch(e){}}

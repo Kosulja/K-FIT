@@ -1,7 +1,9 @@
-const V='kfit-klijent-v62',SHELL=['./','../fonts/fonts.css','instaliraj.html','privatnost.html','index.html','app.js','body.js','stats.js','train.js','plan.js','swap.js','import.js','coach.js','chat.js','onboard.js','analytics.js','habits.js','exercises.json','manifest.webmanifest','../icons/icon-192.png','../lib/supabase.js','../lib/591.supabase.js'];
+const V='kfit-klijent-v63',SHELL=['./','../fonts/fonts.css','instaliraj.html','privatnost.html','index.html','app.js','body.js','stats.js','train.js','plan.js','swap.js','import.js','coach.js','chat.js','onboard.js','analytics.js','habits.js','exercises.json','manifest.webmanifest','../icons/icon-192.png','../lib/supabase.js','../lib/591.supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kfit-klijent-')&&x!==V&&x!=='kfit-klijent-img').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.hostname.endsWith('supabase.co')||u.hostname.includes('youtube'))return;
+ /* slike vježbi: s mobitela ako ih ima (rade i bez signala), ne brišu se kod nove verzije */
+ if(u.origin===location.origin&&u.pathname.includes('/vjezbe/')){e.respondWith(caches.open('kfit-klijent-img').then(c=>c.match(r).then(m=>m||fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}))));return}
  if(u.origin===location.origin){e.respondWith(fetch(r).then(x=>{const c=x.clone();caches.open(V).then(h=>h.put(r,c));return x}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('index.html'))));return}
  const box=u.hostname=='raw.githubusercontent.com'?'kfit-klijent-img':V;
  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(x=>{if(x.ok||x.type==='opaque'){const c=x.clone();caches.open(box).then(h=>h.put(r,c))}return x})))});
