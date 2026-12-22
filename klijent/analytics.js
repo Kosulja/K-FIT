@@ -138,8 +138,9 @@ async function photoCompare(L){const P=byKind('photos',L).sort((a,b)=>a.day.loca
   const r=box.querySelector('.cmp-r'),b=box.querySelector('.cmp-b'),l=box.querySelector('.cmp-l');r.oninput=()=>{b.style.clipPath=`inset(0 0 0 ${r.value}%)`;l.style.left=r.value+'%'}}catch(e){box.innerHTML='<div class="empty">Slike se trenutno ne mogu učitati.</div>'}}
 
 /* ============ NAPREDAK ============ */
-function progressView(L=LOGS,prog=PROG){const coach=L!==LOGS,tabs=[['pre','Pregled'],['sna','Snaga'],['tij','Tijelo'],['zna','Značke']];
- const body={pre:pvOverview,sna:pvStrength,tij:pvBody,zna:()=>badgeGrid(L,prog)}[PV.tab]||pvOverview;
+function progressView(L=LOGS,prog=PROG){const coach=L!==LOGS,ind=prog.mode=='ind',tabs=ind?[['nav','Navike'],['tij','Tijelo']]:[['pre','Pregled'],['sna','Snaga'],['tij','Tijelo'],['zna','Značke']];
+ if(ind&&!['nav','tij'].includes(PV.tab))PV.tab='nav';
+ const body={pre:pvOverview,sna:pvStrength,tij:pvBody,zna:()=>badgeGrid(L,prog),nav:pvHabits}[PV.tab]||pvOverview;
  return `<div class="stack">${coach?'':'<h1>Napredak</h1>'}<div class="seg" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${PV.tab==k}" class="${PV.tab==k?'on':''}" onclick="PV.tab='${k}';rr()">${l}</button>`).join('')}</div>${!coach&&PV.tab=='pre'&&(prog.days||[]).length?challengeCard():''}${!coach&&PV.tab=='tij'?photosCard():''}${body(L,prog,coach)}</div>`}
 
 function pvOverview(L,prog,coach){const mon=monday(),t=today(),dIn=wdi(t),cur=weekStats(L,mon,t),prev=weekStats(L,addD(mon,-7),addD(mon,-7+dIn)),full=weekStats(L,addD(mon,-7),addD(mon,-1));
@@ -207,3 +208,10 @@ ${CI.length?`<div class="list">${CI.slice(0,8).map(r=>`<div><div class="between"
 
 /* osobni rekord kao story slika */
 function sharePR(wid,i){const r=LOGS.find(x=>x.id==wid),p=r&&(r.data.prs||[])[i];if(!p)return;shareBadge(null,{lbl:'NOVI OSOBNI REKORD',ic:'trophy',t:exName({lib:p.k==p.n?null:p.k,n:p.n}),d:p.t})}
+
+/* individualni klijent: treninge vodi trener uživo, u aplikaciji prati samo navike i tijelo */
+function pvHabits(L,prog,coach){return `${foodSection(L,prog,coach)}
+${TRK(prog).water?`<div class="card"><div class="between" style="margin-bottom:10px"><h3>Voda u zadnjih 7 dana</h3><span class="xs mute">cilj ${((prog.water||3000)/1000).toLocaleString('hr-HR')} L</span></div>${bars7('water','ml',prog.water||3000,'var(--water)',L)}</div>`:''}
+${TRK(prog).steps?`<div class="card"><div class="between" style="margin-bottom:10px"><h3>Koraci u zadnjih 7 dana</h3><span class="xs mute">${prog.steps?'cilj '+prog.steps.toLocaleString('hr-HR'):''}</span></div>${bars7('steps','n',prog.steps,'var(--acc)',L)}</div>`:''}
+${TRK(prog).slips?slipsSection(L,coach):''}
+<div class="card"><h3 style="margin-bottom:10px">Aktivnost u godini</h3>${heatmap(L)}</div>`}

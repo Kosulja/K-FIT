@@ -229,12 +229,14 @@ async function loadClient(){
 }
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||ROLE!='client'||VIEW=='workout'||DEMO||$('.ov'))return;try{PROG=(await API.program(CID))||PROG;ME=await API.me()||ME;render()}catch(e){}});
 
-function tabs(){const T=[['home','home','Danas'],['train','dumb','Trening'],['prog','chart','Napredak'],['pack','user','Ja']];
+const IND=()=>PROG&&PROG.mode=='ind';
+function tabs(){const T=[['home','home','Danas'],IND()?['ses','cal','Termini']:['train','dumb','Trening'],['prog','chart','Napredak'],['pack','user','Ja']];
 return `<nav id="tabs"><div class="in">${T.map(([k,i,l])=>`<button class="${VIEW==k?'on':''}" onclick="go('${k}')">${I(i)}${l}</button>`).join('')}</div></nav>`}
 function go(v){VIEW=v;const b=document.body;b.classList.add('enter');render();scrollTo(0,0);clearTimeout(go.t);go.t=setTimeout(()=>b.classList.remove('enter'),700)}
 function render(){if(ROLE=='coach')return coachRender();
  if(VIEW=='workout')return workoutView();
- const V={home:homeView,train:trainView,prog:()=>progressView(),pack:packView}[VIEW]||homeView;shell(V(),tabs())}
+ if(IND()&&(VIEW=='train'||VIEW=='workout'))VIEW='ses';
+ const V={home:homeView,train:trainView,ses:sesView,prog:()=>progressView(),pack:packView}[VIEW]||homeView;shell(V(),tabs())}
 function keepScroll(f){const y=scrollY;f();scrollTo(0,y)}
 
 function streak(){let n=0,d=today();const has=x=>byKind('workout').some(r=>r.day==x)||(dayVal('water',x,'ml')||0)>=(PROG.water||3000);if(!has(d))d=addD(d,-1);while(has(d)){n++;d=addD(d,-1)}return n}
@@ -244,17 +246,18 @@ function homeView(){const c=(ME&&ME.client)||{},h=new Date().getHours(),hi=h<11?
  const T=todayPlan(),wk=weekItems(),done=wk.filter(x=>x.done).length,plan=wk.filter(x=>x.date).length||(PROG.days||[]).length,st=streak(),nx=nextSession();
  const ciDue=!byKind('checkin').some(r=>r.day>=addD(today(),-6));
  let tw;
- if(T.done)tw=`<div class="between"><div style="min-width:0"><div class="kick">Današnji trening</div><h2 style="margin-top:4px">${esc(T.done.data.name)}</h2><p class="s mute">${T.done.data.dur||'—'} min · ${vol(T.done).toLocaleString('hr-HR')} kg${(T.done.data.prs||[]).length?' · <span class="pr">'+T.done.data.prs.length+' PR</span>':''}</p></div><span class="chip ok">${I('check','sm')} Gotovo</span></div><button class="btn ghost full" style="margin-top:12px" onclick="resumeW('${T.done.id}')">${I('play','sm')} Nastavi trening</button>`;
+ if(IND())tw=sesCard();
+ else if(T.done)tw=`<div class="between"><div style="min-width:0"><div class="kick">Današnji trening</div><h2 style="margin-top:4px">${esc(T.done.data.name)}</h2><p class="s mute">${T.done.data.dur||'—'} min · ${vol(T.done).toLocaleString('hr-HR')} kg${(T.done.data.prs||[]).length?' · <span class="pr">'+T.done.data.prs.length+' PR</span>':''}</p></div><span class="chip ok">${I('check','sm')} Gotovo</span></div><button class="btn ghost full" style="margin-top:12px" onclick="resumeW('${T.done.id}')">${I('play','sm')} Nastavi trening</button>`;
  else if(T.day)tw=`<div class="between"><div class="kick">Današnji trening${T.tm?' · '+T.tm:''}${T.moved?' · promijenjen termin':''}</div>${T.k?`<button class="xs" style="color:var(--acc);font-weight:600" onclick="itemM('${T.k}')">Promijeni termin</button>`:''}</div><h2 style="margin:4px 0 2px">${esc(T.day.name)}</h2><p class="s mute">${T.day.ex.length} vježbi, ${T.day.ex.reduce((s,e)=>s+(+e.s||1),0)} serija, oko ${estMin(T.day)} min</p><button class="btn acc full" style="margin-top:12px" onclick="startW('${T.day.id}')">${I('play')} Kreni s treningom</button>`;
  else if((PROG.days||[]).length)tw=`<div class="kick">Danas</div><h2 style="margin-top:4px">Dan odmora</h2><p class="s mute">Šetnja, istezanje i dovoljno vode.${T.next?' Sljedeće: <b>'+esc(T.next.day.name)+'</b> ('+WD[wdi(T.next.date)]+')':''}</p><button class="btn ghost full" style="margin-top:12px" onclick="go('train')">Ipak treniraj ili premjesti trening</button>`;
  else tw=`<div class="kick">Program</div><h2 style="margin-top:4px">Uskoro stiže</h2><p class="s mute">Trener ti priprema program. Do tada možeš pratiti vodu, korake i težinu.</p>`;
- const ex=expiryCard(),pc=planCard(),ci=TRK().ci&&ciDue&&wdi(today())>=4?`<button class="card tap" onclick="checkinM()">${I('heart')}<div style="flex:1"><div class="b">Tjedni check-in</div><p class="s mute">2 minute: san, energija, apetit, bilješka za trenera</p></div>${I('chev')}</button>`:'';
- const weekMini=(PROG.days||[]).length?`<div class="wkmini"><span class="xs mute">Ovaj tjedan <b style="color:var(--ink)">${done} / ${plan||'—'}</b>${st>1?` · niz ${st} dana`:''}</span><div class="dots">${WD.map((w,i)=>{const d=addD(monday(),i),has=byKind('workout').some(r=>r.day==d),pl=wk.some(x=>x.date==d&&!x.done);return `<span class="${has?'on':pl?'pl':''} ${d==today()?'td':''}">${w[0]}</span>`}).join('')}</div></div>`:'';
+ const ex=expiryCard(),pc=IND()?'':planCard(),ci=TRK().ci&&ciDue&&wdi(today())>=4?`<button class="card tap" onclick="checkinM()">${I('heart')}<div style="flex:1"><div class="b">Tjedni check-in</div><p class="s mute">2 minute: san, energija, apetit, bilješka za trenera</p></div>${I('chev')}</button>`:'';
+ const weekMini=!IND()&&(PROG.days||[]).length?`<div class="wkmini"><span class="xs mute">Ovaj tjedan <b style="color:var(--ink)">${done} / ${plan||'—'}</b>${st>1?` · niz ${st} dana`:''}</span><div class="dots">${WD.map((w,i)=>{const d=addD(monday(),i),has=byKind('workout').some(r=>r.day==d),pl=wk.some(x=>x.date==d&&!x.done);return `<span class="${has?'on':pl?'pl':''} ${d==today()?'td':''}">${w[0]}</span>`}).join('')}</div></div>`:'';
  return `<div class="stack">
-${ex||pc||ci}${(planNudge(),'')}
+${ex||pc||ci}${IND()?'':(planNudge(),'')}
 <div><div class="kick">${new Date().toLocaleDateString('hr-HR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</div><h1 style="margin-top:6px">${hi}${c.f?', '+esc(c.f):''}</h1></div>
 ${PROG.msg?`<div class="card hero"><div class="row" style="align-items:flex-start">${I('msg')}<div><div class="kick" style="color:var(--acc)">Poruka trenera</div><p style="margin-top:4px;white-space:pre-line">${esc(PROG.msg)}</p><div class="between" style="margin-top:10px"><div class="sig" style="margin:0">— ${esc(CFG.coach)}</div><button class="btn sm ghost" onclick="chatM(CID)">${I('msg','sm')} Odgovori</button></div></div></div></div>`:''}
-<div class="card ${T.day&&!T.done?'hero':''}">${tw}${weekMini}</div>
+<div class="card ${!IND()&&T.day&&!T.done?'hero':''}">${tw}${weekMini}</div>
 <div class="kick" style="margin:8px 0 -4px">Danas</div>
 ${foodCard()}
 ${waterCard()}
@@ -325,7 +328,7 @@ let BIP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 function installHelp(){if(BIP){BIP.prompt();BIP=null;return}sheet(`<div class="stack">${sheetHd('Instaliraj app')}<p><b>iPhone (Safari):</b> tipka Dijeli → „Dodaj na početni zaslon”.</p><p><b>Android (Chrome):</b> izbornik ⋮ → „Instaliraj aplikaciju”.</p><a class="btn ghost sm" href="instaliraj.html" target="_blank">Detaljne upute s koracima</a></div>`)}
 
 /* ============ PUSH OBAVIJESTI ============ */
-const APPV='64';
+const APPV='65';
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&ROLE=='client')toast('Greška: '+String(m).slice(0,120),5000)});
 const VAPID='BBGgvP78966HFRAiSQKynKAOdc-XHACULcCl9hrSWOCPmCL8Qka-fZ1QYroiuDOXvLRG4qP9-PtulVI2qQl_MiI';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -415,3 +418,19 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)f
 function imgWarm(){if(DEMO||!('caches' in window)||!navigator.onLine)return;try{const ids=new Set();(PROG.days||[]).forEach(d=>(d.ex||[]).forEach(e=>{if(e.lib&&!String(e.lib).startsWith('c_'))ids.add(e.lib)}));
  const urls=[...ids].flatMap(id=>[0,1].map(i=>new URL('vjezbe/'+encodeURI(id)+'/'+i+'.webp',location.href).href));
  caches.open('kfit-klijent-img').then(c=>Promise.all(urls.map(u=>c.match(u).then(m=>m||fetch(u).then(x=>{if(x.ok)return c.put(u,x)}).catch(()=>{})))))}catch(e){}}
+
+/* ===== INDIVIDUALNI KLIJENT (treninzi uživo s trenerom) ===== */
+const sesFmt=x=>`${WD[wdi(x.d)]} ${fmt(x.d)}${x.tm?' u '+x.tm:''}`;
+function sesPack(){const P=(ME&&ME.packs)||[],t=today();return P.find(k=>k.e>=t&&(!k.t||k.used<k.t))||null}
+function sesCard(){const nx=nextSession(),pk=sesPack(),td=nx&&nx.d==today();
+ return `<div class="kick">${td?'Danas trening s trenerom':'Sljedeći trening s trenerom'}</div>
+${nx?`<h2 style="margin:4px 0 2px">${td?'Danas'+(nx.tm?' u '+nx.tm:''):sesFmt(nx)}</h2><p class="s mute">${nx.du||60} min${pk&&pk.t?` · paket ${pk.used}/${pk.t} odrađeno`:''}</p>`:`<h2 style="margin-top:4px">Termin još nije upisan</h2><p class="s mute">Trener će ti upisati sljedeći termin.</p>`}
+<div class="grid2" style="margin-top:12px"><button class="btn ghost" onclick="go('ses')">${I('cal','sm')} Svi termini</button><button class="btn ghost" onclick="chatM(CID)">${I('msg','sm')} Javi treneru</button></div>`}
+function sesView(){const TR=((ME&&ME.trainings)||[]),t=today(),up=TR.filter(x=>x.d>=t&&x.s=='Zakazano'),past=TR.filter(x=>x.d<t||x.s!='Zakazano').reverse().slice(0,20),pk=sesPack();
+ const row=x=>`<div class="row" style="padding:12px 0;border-bottom:1px solid var(--line);gap:12px">${dTile(x.d)}<div style="flex:1;min-width:0"><div class="b">${WD[wdi(x.d)]}${x.tm?' · '+x.tm:''}</div><div class="xs mute">${x.du||60} min${x.ty?' · '+esc(x.ty):''}</div></div>${x.s=='Odrađeno'?`<span class="chip ok">${I('check','sm')} odrađeno</span>`:x.s=='Otkazano'?'<span class="chip">otkazano</span>':x.d==t?'<span class="chip acc">danas</span>':''}</div>`;
+ return `<div class="stack"><h1>Termini</h1>
+${pk?`<div class="card"><div class="between"><div><div class="kick">${esc(pk.n||'Paket')}</div><div class="b" style="font-size:20px;margin-top:4px">${pk.t?pk.used+' / '+pk.t+' treninga':'aktivan'}</div><div class="xs mute">vrijedi do ${fmt(pk.e)}</div></div>${pk.t?`<span class="chip acc">još ${Math.max(0,pk.t-pk.used)}</span>`:''}</div>${pk.t?`<div style="margin-top:12px;height:6px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,pk.used/pk.t*100)}%;background:var(--acc)"></i></div>`:''}</div>`:''}
+<div class="card"><h3>Nadolazeći</h3>${up.length?up.map(row).join(''):'<p class="s mute" style="margin-top:8px">Trenutno nema upisanih termina.</p>'}
+<button class="btn ghost full" style="margin-top:12px" onclick="chatM(CID)">${I('msg','sm')} Promjena termina? Javi treneru</button>
+<p class="xs mute" style="margin-top:8px">Termin možeš pomaknuti ako javiš barem 24 sata ranije.</p></div>
+${past.length?`<div class="card"><h3>Prošli</h3>${past.map(row).join('')}</div>`:''}</div>`}

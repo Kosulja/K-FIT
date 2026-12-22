@@ -91,7 +91,11 @@ Deno.serve(async (req) => {
       const prog = P[0]?.data || {}, t = Z.today;
       const doneToday = logs.some((l: any) => l.kind === 'workout' && l.day === t);
       const doneWk = (id: string) => logs.some((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= addD(Z.mon, 6) && l.data?.dayId === id);
-      const plan = plannedOn(t, prog, logs).filter((d: any) => !doneWk(d.id) || logs.some((l: any) => l.kind === 'workout' && l.day === t && l.data?.dayId === d.id)), ptx = plan[0]?.name;
+      // individualni klijent: treninge vodi trener uživo (termini u evidenciji), nema plana treninga u aplikaciji
+      const ind = prog.mode === 'ind';
+      const SES = ind ? (await q(`kdocs?col=eq.trainings&data->>c=eq.${encodeURIComponent(cid)}&data->>d=gte.${Z.mon}&data->>d=lte.${addD(Z.mon, 6)}&select=data`)).map((x: any) => x.data) : [];
+      const sesToday = SES.filter((x: any) => x.d === t && x.s === 'Zakazano').sort((a: any, b: any) => String(a.tm).localeCompare(String(b.tm)))[0];
+      const plan = ind ? [] : plannedOn(t, prog, logs).filter((d: any) => !doneWk(d.id) || logs.some((l: any) => l.kind === 'workout' && l.day === t && l.data?.dayId === d.id)), ptx = plan[0]?.name;
       const msgs: { title: string; body: string; tag: string }[] = [];
 
       // dnevno stanje: što je upisano, koji je cilj, koliko fali
@@ -107,6 +111,7 @@ Deno.serve(async (req) => {
       const tm = (Object.entries(mtm) as [string, string][]).find(([k]) => k.endsWith('|' + plan[0]?.id) && (mvm[k] || k.split('|')[0]) === t)?.[1] || logs.find((l: any) => l.id === 'plan-' + Z.mon)?.data?.tm;
 
       // ton: poticati, ne prigovarati. Prvo ono što je dobro, onda koliko još fali i kako to lako zatvoriti.
+      if (force === 9 && sesToday) msgs.push({ title: 'Danas trening s trenerom', body: `${sesToday.tm ? 'U ' + sesToday.tm + '. ' : ''}Vidimo se, ponesi vodu i ručnik!`, tag: 'trening' });
       if (force === 9 && ptx && !doneToday) {
         const y = addD(t, -1), missedY = plannedOn(y, prog, logs).length && !logs.some((l: any) => l.kind === 'workout' && l.day === y);
         msgs.push({ title: 'Danas je trening', body: `${ptx}${tm ? ' u ' + tm : ''}.${missedY ? ' Novi dan, nova prilika, idemo!' : ' Sretno, javi kako je prošlo!'}`, tag: 'trening' });
@@ -142,8 +147,8 @@ Deno.serve(async (req) => {
       // nedjelja 20 h: tjedni sažetak, samo ono što je dobro + poticaj
       if (force === 20 && Z.wd === 6) {
         const days = Array.from({ length: 7 }, (_, i) => addD(Z.mon, i));
-        const Wk = logs.filter((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= t);
-        const planned = days.reduce((a, d) => a + plannedOn(d, prog, logs).length, 0);
+        const Wk = ind ? SES.filter((x: any) => x.s === 'Odrađeno').map((x: any) => ({ day: x.d, data: {} })) : logs.filter((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= t);
+        const planned = ind ? SES.filter((x: any) => x.s !== 'Otkazano').length : days.reduce((a, d) => a + plannedOn(d, prog, logs).length, 0);
         const on = (k: string, d: string) => logs.find((l: any) => l.kind === k && l.day === d)?.data;
         const wDays = !waterOn ? 0 : days.filter((d) => +(on('water', d)?.ml || 0) >= W.goal).length;
         const pG = (d: string) => +((Wk.some((l: any) => l.day === d) || plannedOn(d, prog, logs).length) ? prog.pT || prog.pR : prog.pR || prog.pT) || 0;
@@ -160,7 +165,7 @@ Deno.serve(async (req) => {
         const end = planned && Wk.length >= planned ? 'Tjedan za pet, samo tako nastavi!' : Wk.length ? 'Dobar posao, sljedeći tjedan još jače.' : 'Novi tjedan je nova prilika, krećemo zajedno.';
         msgs.push({ title: 'Tvoj tjedan', body: (b2.length ? b2.join(', ').replace(/^./, (c) => c.toUpperCase()) + '. ' : '') + end, tag: 'tjedan' });
       }
-      if (force === 10 && Z.wd === 6 && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
+      if (force === 10 && Z.wd === 6 && !ind && !prog.lockPlan && (prog.days || []).length && !logs.some((l: any) => l.id === 'plan-' + addD(Z.mon, 7)))
         msgs.push({ title: 'Isplaniraj tjedan', body: 'Odaberi dane za treninge sljedeći tjedan. Traje 20 sekundi.', tag: 'plan' });
       if (force === 10) { const d = daysBetween(t, until); if (d === 7 || d === 1) msgs.push({ title: d === 1 ? 'Paket ističe sutra' : 'Paket ističe za tjedan dana', body: 'Ako želiš nastaviti, javi se treneru i idemo dalje bez pauze.', tag: 'paket' }); }
 
