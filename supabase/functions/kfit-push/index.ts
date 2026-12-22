@@ -5,7 +5,7 @@ import webpush from 'npm:web-push@3.6.7';
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
-const APP = 'https://kosulja.github.io/K-FIT/klijent/';
+let APP = 'https://kosulja.github.io/K-FIT/klijent/'; // zamjenjuje se s kfit_secrets.app_url (npr. https://app.kfit.hr/klijent/)
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 
 const q = async (p: string) => { const r = await fetch(`${URL_}/rest/v1/${p}`, { headers: H }); if (!r.ok) throw new Error(await r.text()); return await r.json(); };
@@ -45,6 +45,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const S = Object.fromEntries((await q('kfit_secrets?select=k,v')).map((x: any) => [x.k, x.v]));
+    if (S.app_url) APP = S.app_url;
     webpush.setVapidDetails('mailto:domo.kosuljandic98@gmail.com', S.vapid_public, S.vapid_private);
     const body = await req.json().catch(() => ({}));
 

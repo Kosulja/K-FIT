@@ -189,7 +189,7 @@ boot();
 /* ============ Pristup aplikaciji: trener otvara račun, daje novu lozinku, ukida pristup ============ */
 const PWW=['Snaga','Cucanj','Zgib','Bucica','Sipka','Plank','Potisak','Iskorak','Veslanje','Trbuh','Kardio','Forma'];
 function genPw(){const r=new Uint32Array(2);crypto.getRandomValues(r);return PWW[r[0]%PWW.length]+'-'+String(1000+r[1]%9000)}
-const INST_URL='https://kosulja.github.io/K-FIT/klijent/instaliraj.html';
+const INST_URL=new URL('instaliraj.html',location.href.split('#')[0].replace(/[^/]*$/,'')).href; /* radi na bilo kojoj adresi (github.io ili app.kfit.hr) */
 function accessCard(c,lk){if(!lk)return `<div class="card flat between" style="padding:12px 14px;gap:10px"><div style="min-width:0"><div class="b s">Nema pristup aplikaciji</div><div class="xs mute">Otvori mu korisničko ime i lozinku.</div></div><button class="btn sm acc" onclick="accNewM('${c.id}')">${I('plus','sm')} Napravi pristup</button></div>`;
  const un=String(lk.email||'').endsWith(UDOM);
  return `<div class="card flat between" style="padding:12px 14px;gap:10px;flex-wrap:wrap"><div style="min-width:0"><div class="xs mute">${un?'Korisničko ime':'Prijava emailom'}</div><div class="b s ell">${esc(dispLogin(lk.email))}</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" onclick="accResetM('${c.id}')">${I('edit','sm')} Nova lozinka</button><button class="btn sm ghost icon" onclick="accRemoveM('${c.id}')" aria-label="Ukini pristup" title="Ukini pristup">${I('x','sm')}</button></div></div>`}

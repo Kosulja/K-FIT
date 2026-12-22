@@ -2,7 +2,7 @@
 // Pristup samo uz tajni token klijenta (?t=...). Vraća planirane treninge i nedjeljni podsjetnik za planiranje.
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const APP = 'https://kosulja.github.io/K-FIT/klijent/';
+let APP = 'https://kosulja.github.io/K-FIT/klijent/'; // zamjenjuje se s kfit_secrets.app_url (npr. https://app.kfit.hr/klijent/)
 
 async function q(path: string) {
   const r = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
     const L = await q(`kfit_links?cal_token=eq.${t}&select=client_id`);
     if (!L.length) return new Response('Neispravan link.', { status: 404 });
     const cid = L[0].client_id;
+    try { const U = await q('kfit_secrets?k=eq.app_url&select=v'); if (U[0]?.v) APP = U[0].v; } catch (_) { /* zadano */ }
     const today = new Date().toISOString().slice(0, 10), from = addD(today, -21), to = addD(today, 70);
     const [P, logs] = await Promise.all([
       q(`kfit_programs?client_id=eq.${encodeURIComponent(cid)}&select=data`),
