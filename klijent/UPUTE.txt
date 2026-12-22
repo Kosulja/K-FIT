@@ -16,12 +16,12 @@ DATOTEKE (sve ide u mapu "klijent" u repou Kosulja/K-FIT):
    - "Allow new users to sign up" = UKLJUČENO
    - "Confirm email" = UKLJUČENO
    URL Configuration → Redirect URLs dodaj:
-   https://kosulja.github.io/K-FIT/klijent/
+   https://app.kfit.hr/klijent/
 
 3) GitHub → repo K-FIT → Add file → Upload files → povuci mapu "klijent"
    i supabase-klijenti.sql → Commit changes.
-   App: https://kosulja.github.io/K-FIT/klijent/
-   Demo bez računa: https://kosulja.github.io/K-FIT/klijent/?demo
+   App: https://app.kfit.hr/klijent/
+   Demo bez računa: https://app.kfit.hr/klijent/?demo
 
 4) Prijavi se svojim K-FIT emailom → trenerski način.
 
