@@ -10,8 +10,14 @@ function estMin(day){return Math.round((day.ex||[]).reduce((s,e)=>s+(e.type=='ca
 /* ============ TJEDAN + PREMJEŠTANJE ============ */
 function weekItems(mon=monday(),L=LOGS,prog=PROG){const D=prog.days||[],mvd=(L.find(x=>x.id=='move-'+mon)||{}).data||{},mv=mvd.map||{},mtm=mvd.tm||{},ptm=((L.find(x=>x.id=='plan-'+mon)||{}).data||{}).tm||'',items=[],pw=planOf(mon,L,prog),wdOf=day=>pw?(pw[day.id]||[]):(day.wd||[]);
  for(let i=0;i<7;i++){const d=addD(mon,i);D.forEach(day=>{if(wdOf(day).includes(i)){const k=d+'|'+day.id,to=mv[k];items.push(to==='skip'?{k,day,orig:d,date:null,skip:true}:{k,day,orig:d,date:to||d,moved:!!to&&to!=d||!!mtm[k],tm:mtm[k]||ptm,tmCh:!!mtm[k]})}})}
- const cnt={};byKind('workout',L).filter(r=>r.day>=mon&&r.day<=addD(mon,6)).forEach(r=>cnt[r.data.dayId]=(cnt[r.data.dayId]||0)+1);
- items.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{if(cnt[x.day.id]>0){x.done=true;cnt[x.day.id]--}});
+ /* odrađeni trening se prikazuje na dan kad je stvarno odrađen. Ako je klijent odradio drugi trening nego što je bio na planu
+    (npr. Dan 1 u ponedjeljak umjesto Dana 2), planirani Dan 2 preuzima slobodno mjesto Dana 1 kasnije u tjednu. */
+ const W=byKind('workout',L).filter(r=>r.day>=mon&&r.day<=addD(mon,6)).sort((a,b)=>a.day.localeCompare(b.day)),T=today();
+ W.forEach(r=>{const id=r.data.dayId,open=items.filter(x=>x.date&&!x.done&&x.day.id==id);
+  let x=open.find(y=>y.date==r.day);
+  if(!x&&open.length){x=open.sort((a,b)=>Math.abs(pd(a.date)-pd(r.day))-Math.abs(pd(b.date)-pd(r.day)))[0];const freed=x.date;x.date=r.day;x.moved=true;
+   const other=items.find(y=>y!==x&&y.date==r.day&&!y.done&&y.day.id!=id);if(other&&freed>=T&&freed>r.day){other.date=freed;other.moved=true}}
+  if(x)x.done=true;else{const day=(prog.days||[]).find(d=>d.id==id)||{id,name:r.data.name};items.push({k:r.day+'|'+id+'|x',day,orig:r.day,date:r.day,done:true,extra:true})}});
  return items}
 function todayPlan(){const t=today(),D=PROG.days||[],done=byKind('workout').find(r=>r.day==t);if(done)return{done};
  if(D.some(d=>(d.wd||[]).length)||planOf(monday())){const W=weekItems(),it=W.find(x=>x.date==t&&!x.done),nx=W.filter(x=>x.date&&x.date>t&&!x.done).sort((a,b)=>a.date.localeCompare(b.date))[0];return it?{day:it.day,moved:it.moved,k:it.k,tm:it.tm}:{next:nx}}

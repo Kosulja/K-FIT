@@ -89,7 +89,8 @@ Deno.serve(async (req) => {
       ]);
       const prog = P[0]?.data || {}, t = Z.today;
       const doneToday = logs.some((l: any) => l.kind === 'workout' && l.day === t);
-      const plan = plannedOn(t, prog, logs), ptx = plan[0]?.name;
+      const doneWk = (id: string) => logs.some((l: any) => l.kind === 'workout' && l.day >= Z.mon && l.day <= addD(Z.mon, 6) && l.data?.dayId === id);
+      const plan = plannedOn(t, prog, logs).filter((d: any) => !doneWk(d.id) || logs.some((l: any) => l.kind === 'workout' && l.day === t && l.data?.dayId === d.id)), ptx = plan[0]?.name;
       const msgs: { title: string; body: string; tag: string }[] = [];
 
       // dnevno stanje: što je upisano, koji je cilj, koliko fali

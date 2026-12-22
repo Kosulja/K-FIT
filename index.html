@@ -290,7 +290,7 @@ function onlDay(d){const out=[],wdi=(pd(d).getDay()+6)%7,mon=addD(d,-wdi);
  for(const cid in ONL.P){const c=C(cid);if(!c||c.ar)continue;const P=ONL.P[cid],L=ONL.L.filter(l=>l.client_id==cid);
   const done=L.filter(l=>l.kind=='workout'&&l.day==d);if(done.length){done.forEach(w=>out.push({c:cid,n:w.nm||'Trening',done:1}));continue}
   const pl=P.lockPlan?null:L.find(l=>l.id=='plan-'+mon),wdm=pl&&pl.wd,mvr=L.find(l=>l.id=='move-'+mon)||{},mv=mvr.map||{},mt=(mvr.mtm&&typeof mvr.mtm=='object')?mvr.mtm:{},tm=pl&&pl.tm||'';
-  for(const dd of P.days||[]){const wds=wdm?(wdm[dd.id]||[]):(dd.wd||[]);for(const i of wds){const o=addD(mon,i),to=mv[o+'|'+dd.id];if(to=='skip')continue;if((to||o)==d)out.push({c:cid,n:dd.name,tm:mt[o+'|'+dd.id]||tm})}}
+  for(const dd of P.days||[]){const wds=wdm?(wdm[dd.id]||[]):(dd.wd||[]);for(const i of wds){const o=addD(mon,i),to=mv[o+'|'+dd.id];if(to=='skip')continue;if((to||o)==d&&!L.some(l=>l.kind=='workout'&&l.day>=mon&&l.day<=addD(mon,6)&&l.nm==dd.name))out.push({c:cid,n:dd.name,tm:mt[o+'|'+dd.id]||tm})}}
   for(const k in mv){const [o,id]=k.split('|');if(mv[k]==d&&o!=d){const dd=(P.days||[]).find(x=>x.id==id);if(dd&&!out.some(x=>x.c==cid&&x.n==dd.name))out.push({c:cid,n:dd.name,tm:mt[k]||tm})}}}
  return out.sort((a,b)=>(a.tm||'99').localeCompare(b.tm||'99'))}
 const onlRow=(o,d)=>`<div class="lrow"><div class="min-w-0 flex-1"><div class="font-semibold truncate">${o.tm?`<span class="tnum">${o.tm}</span> · `:''}${esc(nm(C(o.c)))}</div><div class="text-xs text-mute truncate">${esc(o.n)} · ${o.done?'odrađeno u aplikaciji':d<today()?'planirano, nije upisano':'plan iz aplikacije'}</div></div><span class="onl-tag ${o.done?'ok':''}">${o.done?'Odrađeno':'Online'}</span></div>`;
