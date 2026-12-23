@@ -78,24 +78,40 @@ const exDone=e=>e.type=='cardio'?e.cardio.ok:e.sets.every(x=>x.ok);
 function nFoc(i){FOC=i;workoutView();scrollTo(0,0)}
 function nStep(ei,si,f,dir){upd(d=>{const e=d.ex[ei],x=e.sets[si],src=(PROG.days||[]).flatMap(y=>y.ex).find(y=>y.id==e.id)||{};
  if(f=='kg'){const v=String(Math.max(0,Math.round(((num(x.kg)||0)+dir*(+src.inc||2.5))*100)/100));e.sets.forEach((s,i)=>{if(i>=si&&!s.ok)s.kg=v})}
- else x.r=String(Math.max(0,(num(x.r)??num(x.tr)??parseR(e.r).lo??0)+dir))});keepScroll(workoutView)}
+ else{x.st=1;x.r=String(Math.max(0,(num(x.r)??num(x.tr)??parseR(e.r).lo??0)+dir))}});keepScroll(workoutView)}
 function nEff(ei,si,v){upd(d=>{const x=d.ex[ei].sets[si];x.e=String(x.e)===v?'':v});keepScroll(workoutView)}
-function nLog(ei,si){setOk(ei,si);const d=getDr();if(!d)return;const g=wGroups(d).find(g=>g.includes(ei));if(g&&g.every(i=>exDone(d.ex[i]))){FOC=null;workoutView();scrollTo(0,0)}}
+const exLeft=e=>!exDone(e)&&!e.skp;
+/* sljedeća otvorena vježba nakon f, pa one prije nje; preskočene se ne vraćaju same */
+function nNext(d,f){const G=wGroups(d),op=G.map(g=>g.some(i=>exLeft(d.ex[i])));for(let i=f+1;i<G.length;i++)if(op[i])return i;const j=op.indexOf(true);return j<0?G.length:j}
+function nAfter(ei){const d=getDr();if(!d||VIEW!='workout')return;const G=wGroups(d),f=G.findIndex(g=>g.includes(ei));if(f<0||!G[f].every(i=>exDone(d.ex[i])))return;
+ const n=nNext(d,f);if(n==G.length)restDone(true,true);nFoc(n)}
+const nVis=()=>{const b=$('.nset>.btn.acc.full'),w=$('#rest.on')||$('.wbar');if(!b||!w)return;const d=b.getBoundingClientRect().bottom+10-w.getBoundingClientRect().top;if(d>0||b.getBoundingClientRect().top<320)scrollBy(0,d)};
+{const a=setOk;setOk=function(ei,si,force){a(ei,si,force);const d=getDr(),e=d&&d.ex[ei];if(!e||!e.sets[si].ok)return;if(e.skp){upd(d=>{delete d.ex[ei].skp});keepScroll(workoutView)}nAfter(ei)}
+ const c=cardioOk;cardioOk=function(ei){c(ei);const e=getDr().ex[ei];if(!e.cardio.ok)return;if(e.skp)upd(d=>{delete d.ex[ei].skp});nAfter(ei)}}
+function nLog(ei,si){setOk(ei,si);nVis()}
+function nSkip(f){const d=upd(d=>{wGroups(d)[f].forEach(i=>{const e=d.ex[i];if(exDone(e))return;e.skp=true;(e.sets||[]).forEach(x=>{if(!x.ok){x.r='';x.t='';x.e=''}})})});restDone(true,true);nFoc(nNext(d,f));toast('Preskočeno. Vratiš se dodirom na naziv vježbe.',2600)}
+function nBack(f){upd(d=>{wGroups(d)[f].forEach(i=>{delete d.ex[i].skp})});nFoc(f)}
+/* spremanje sa završnog ekrana: broji se samo potvrđeno, a ne ono što je samo namješteno tipkama + i − */
+function nFin(){upd(d=>d.ex.forEach(e=>(e.sets||[]).forEach(x=>{if(!x.ok&&x.st){x.r=''}})));finishW(true)}
 {const old=workoutView;const wv=workoutView=function(){old();const dr=getDr(),main=$('#app main');if(!dr||VIEW!='workout'||!main)return;
  const G=wGroups(dr),cards=[...main.querySelectorAll('.card.ex')],end=main.querySelector('.stack').lastElementChild,fin=G.map(g=>g.every(i=>exDone(dr.ex[i])));
- let f=FOC;if(f==null||f>G.length){f=fin.indexOf(false);if(f<0)f=G.length}
+ const skp=G.map((g,i)=>!fin[i]&&g.every(j=>exDone(dr.ex[j])||dr.ex[j].skp));let f=FOC;if(f==null||f>G.length)f=FOC=nNext(dr,-1);
  cards.forEach((c,i)=>c.hidden=i!=f);end.hidden=f!=G.length;const warm=main.querySelector('.warm');if(warm)warm.hidden=f!=0;
  const nm=g=>g.map(i=>esc(exName(dr.ex[i]))).join(' + ');
- main.querySelector('.stack').insertAdjacentHTML('afterbegin',`<div class="nchips" role="group" aria-label="Vježbe">${G.map((g,i)=>`<button class="${i==f?'on':''}" aria-pressed="${i==f}" onclick="nFoc(${i})">${fin[i]?'✓ ':''}${nm(g)}</button>`).join('')}<button class="${f==G.length?'on':''}" onclick="nFoc(${G.length})">Završetak</button></div>`);
+ main.querySelector('.stack').insertAdjacentHTML('afterbegin',`<div class="nchips" role="group" aria-label="Vježbe">${G.map((g,i)=>`<button class="${i==f?'on':''}" aria-pressed="${i==f}" onclick="nFoc(${i})">${fin[i]?'✓ ':skp[i]?'<span class="xs">Preskočeno: </span>':''}${nm(g)}</button>`).join('')}<button class="${f==G.length?'on':''}" onclick="nFoc(${G.length})">Završetak</button></div>`);
  let head='Kako je bilo?',sub='Ocijeni trening i ostavi bilješku treneru.';
  if(f<G.length){head=nm(G[f]);let act=null;const mx=Math.max(...G[f].map(i=>dr.ex[i].type=='cardio'?1:dr.ex[i].sets.length));
   for(let s=0;s<mx&&!act;s++)for(const i of G[f]){const e=dr.ex[i];if(e.type!='cardio'&&e.sets[s]&&!e.sets[s].ok){act=[i,s];break}}
+  const skB=fin[f]?'':skp[f]?`<button class="btn full nsk" onclick="nBack(${f})">${I('back','sm')} Ipak odradi ovu vježbu</button>`:`<button class="btn ghost full nsk" onclick="nSkip(${f})">${I('skip','sm')} ${G[f].some(i=>(dr.ex[i].sets||[]).some(x=>x.ok))?'Preskoči ostatak vježbe':'Preskoči vježbu'}</button>`;
   if(act){const[ei,si]=act,e=dr.ex[ei],x=e.sets[si],s=setts(),eff=s.effort!='off'&&e.type=='reps'?s.effort:null,big=(v,u,fl,a)=>`<div class="nstep"><button aria-label="Manje: ${a}" onclick="nStep(${ei},${si},'${fl}',-1)">−</button><span><span class="big">${v}</span> ${u}</span><button aria-label="Više: ${a}" onclick="nStep(${ei},${si},'${fl}',1)">+</button></div>`;
    sub=`${G[f].length>1?esc(exName(e))+': ':''}serija ${si+1} od ${e.sets.length}`;sub=sub[0].toUpperCase()+sub.slice(1)+'.';
    const lastA=e.tgt&&e.tgt.amrap&&si==e.sets.length-1;
-   const panel=`<div class="nset">${G[f].length>1?`<b>${esc(exName(e))}</b>`:''}${big(n1(num(x.kg)||0),e.bw?'kg dodatno':'kg','kg','kilaža')}${e.type=='time'?`<button class="btn acc full" onclick="workTimer(${ei},${si})">${I('timer')} Pokreni ${x.tt||(e.tgt&&e.tgt.t)||30} s</button>`:big((num(x.r)??num(x.tr)??parseR(e.r).lo??0)+(lastA&&x.r===''?'+':''),'pon.','r','ponavljanja')+(eff?`<div class="between s"><b>${eff=='rir'?'Koliko je još ostalo? (RIR)':'Težina serije (RPE)'}</b></div><div class="scale" role="group" aria-label="${eff.toUpperCase()}">${(eff=='rir'?['0','1','2','3','4','5']:['6','7','8','9','10']).map(v=>`<button class="${String(x.e)===v?'on':''}" aria-pressed="${String(x.e)===v}" onclick="nEff(${ei},${si},'${v}')">${v=='5'&&eff=='rir'?'5+':v}</button>`).join('')}</div>`:'')+`<button class="btn acc full" onclick="nLog(${ei},${si})">Upiši seriju</button>`}</div>`;
+   const panel=`<div class="nset">${G[f].length>1?`<b>${esc(exName(e))}</b>`:''}${big(n1(num(x.kg)||0),e.bw?'kg dodatno':'kg','kg','kilaža')}${e.type=='time'?`<button class="btn acc full" onclick="workTimer(${ei},${si})">${I('timer')} Pokreni ${x.tt||(e.tgt&&e.tgt.t)||30} s</button>`:big((num(x.r)??num(x.tr)??parseR(e.r).lo??0)+(lastA&&x.r===''?'+':''),'pon.','r','ponavljanja')+(eff?`<div class="between s"><b>${eff=='rir'?'Koliko je još ostalo? (RIR)':'Težina serije (RPE)'}</b></div><div class="scale" role="group" aria-label="${eff.toUpperCase()}">${(eff=='rir'?['0','1','2','3','4','5']:['6','7','8','9','10']).map(v=>`<button class="${String(x.e)===v?'on':''}" aria-pressed="${String(x.e)===v}" onclick="nEff(${ei},${si},'${v}')">${v=='5'&&eff=='rir'?'5+':v}</button>`).join('')}</div>`:'')+`<button class="btn acc full" onclick="nLog(${ei},${si})">Upiši seriju</button>`}${skB}</div>`;
    const c=cards[f],hd=c.querySelectorAll('.hd')[G[f].indexOf(ei)];hd.insertAdjacentHTML('afterend',panel)}
-  else sub=fin[f]?'Sve serije su gotove.':'Upiši minute i potvrdi.'}
+  else{sub=fin[f]?'Sve serije su gotove.':'Upiši minute i potvrdi.';cards[f].insertAdjacentHTML('beforeend',skB)}
+  if(skp[f])sub='Preskočeno.'}
+ else{const L=G.map((g,i)=>[g,i]).filter(([,i])=>!fin[i]);if(L.length)end.insertAdjacentHTML('beforebegin',`<div class="card stack nleft"><h3>Nije odrađeno</h3><div class="list">${L.map(([g,i])=>`<button class="tap between" style="width:100%;gap:10px;text-align:left" onclick="nBack(${i})"><span style="min-width:0"><b>${nm(g)}</b><br><span class="xs mute">${g.map(j=>{const e=dr.ex[j];return e.type=='cardio'?'nije odrađeno':e.sets.filter(x=>x.ok).length+' od '+e.sets.length+' serija'}).join(' + ')}</span></span><span class="s b" style="flex:none">Odradi</span></button>`).join('')}</div></div>`)}
+ const fb=main.parentNode.querySelector('.wbar .btn');if(fb){const last=f==G.length;fb.className='btn '+(last?'acc':'ghost');fb.innerHTML=I('check','sm')+(last?' Spremi trening':' Završi trening');fb.onclick=last?nFin:()=>nFoc(G.length)}
  $('#top').insertAdjacentHTML('afterend',heroEl('',head,sub));const on=main.querySelector('.nchips .on');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-16};
  Object.defineProperty(wv,'asked',{get:()=>old.asked,set:v=>old.asked=v})}
 {const b=beginW;beginW=function(...a){FOC=null;return b(...a)}}
