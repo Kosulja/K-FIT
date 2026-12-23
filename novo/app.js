@@ -20,7 +20,8 @@ const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite
 const n1=v=>v==null||v===''?'—':(+v).toLocaleString('hr-HR',{maximumFractionDigits:1});
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const PFX=window.KFIT_PFX||'';
+const LS={get(k,d){try{const v=localStorage.getItem(PFX+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(PFX+k)}catch(e){}}};
 
 /* ručno crtane ikone (iste na svakom mobitelu) */
 const P={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
@@ -65,7 +66,7 @@ document.documentElement.lang=LANG;
 
 /* ============ PODACI ============ */
 const PREVIEW=!!window.KFIT_PREVIEW; /* samo za pregled na linku: uvijek demo, bez baze */
-const DEMO=PREVIEW||new URLSearchParams(location.search).has('demo')||LS.get('kfitn-demo-on',false);
+const DEMO=PREVIEW||!!window.KFIT_MOJA||new URLSearchParams(location.search).has('demo')||LS.get('kfitn-demo-on',false);
 let SB=null,ROLE=null,CID=null,ME=null,PROG=null,LOGS=[],VIEW='home',CUST=[];
 let COACH={list:[],links:{},act:{},sel:null,tab:'prog',prog:null,logs:[]};
 const EMPTY_PROG=()=>({msg:'',water:3000,glass:250,steps:8000,days:[]});
@@ -141,7 +142,7 @@ const workouts=(L=LOGS)=>byKind('workout',L).sort((a,b)=>a.day.localeCompare(b.d
 
 /* ============ PRIJAVA ============ */
 const app=$('#app');
-function shell(inner,tabs){if(tabs===undefined&&ROLE=='coach'&&typeof coachTabs=='function')tabs=coachTabs();app.innerHTML=(DEMO?`<div class="demo-banner">Test, izmišljeni podaci ${PREVIEW?'':'· <button class="b" style="text-decoration:underline" onclick="exitDemo()">Izađi</button>'} · <button class="b" style="text-decoration:underline" onclick="resetDemo()">Resetiraj</button></div>`:'')+
+function shell(inner,tabs){if(tabs===undefined&&ROLE=='coach'&&typeof coachTabs=='function')tabs=coachTabs();app.innerHTML=(DEMO&&!window.KFIT_MOJA?`<div class="demo-banner">Test, izmišljeni podaci ${PREVIEW?'':'· <button class="b" style="text-decoration:underline" onclick="exitDemo()">Izađi</button>'} · <button class="b" style="text-decoration:underline" onclick="resetDemo()">Resetiraj</button></div>`:'')+
 `<header id="top"><div class="brand"><svg class="wm" viewBox="0 0 415 108" role="img" aria-label="K-FIT" fill="currentColor"><path d="M22 0H53L45 37 7 72Z"/><path d="M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z"/><path d="M55 37 95 0H137L94 37Z"/><path d="M96 44H159L154 67H107Z"/><path d="M179 0H266L260 26H205L202 44H247L242 68H197L189 108H157Z"/><path d="M275 0H307L285 108H253Z"/><path d="M317 0H415L409 26H376L359 108H327L344 26H311Z"/></svg></div><span class="chip ${ROLE=='coach'?'acc':''}">${ROLE=='coach'?'Trener':'Klijent'}</span><div class="sp"></div>${typeof chatBtn=='function'?chatBtn():''}${DEMO?`<button class="btn sm ghost" onclick="demoSwitch()">${ROLE=='coach'?'Kao klijent':'Kao trener'}</button>`:''}</header><main id="main">${inner}</main>${tabs||''}`;afterRender();if(typeof chatInit=='function')chatInit()}
 function exitDemo(){LS.set('kfitn-demo-on',false);location.href=location.pathname}
 function resetDemo(){LS.del('kfitn-demo6');LS.del(DK);MEMDB=null;if(PREVIEW){VIEW='home';return enter()}location.reload()}

@@ -2,7 +2,7 @@
 DEF_SET.acc='bordo';DEF_SET.theme='dark'; /* kao kfit.hr; svijetla tema ostaje u postavkama */
 {const old=applyTheme;applyTheme=function(s){s={theme:DEF_SET.theme,acc:'bordo',...s};old(s);document.documentElement.classList.toggle('bordo',s.acc=='bordo')};
  if(!LS.get('kfitn-brend',0)){LS.del('kfitn-theme');LS.set('kfitn-brend',1)}applyTheme(LS.get('kfitn-theme',{}));
- if(!DEMO)document.documentElement.classList.add('proba')}
+ if(!DEMO||window.KFIT_MOJA)document.documentElement.classList.add('proba')}
 const pl3=(k,a,b,c)=>k+' '+(k%10==1&&k%100!=11?a:k%10>1&&k%10<5&&(k%100<10||k%100>20)?b:c);
 const TR3=k=>pl3(k,'trening','treninga','treninga'),SER=k=>pl3(k,'serija','serije','serija');
 
@@ -30,7 +30,7 @@ function heroClient(){const c=(ME&&ME.client)||{},t=today();
  if(VIEW=='prog'){if(PV.tab=='tij'||IND()){const W=byKind('weight').sort((a,b)=>a.day.localeCompare(b.day)),a=W[0],b=W[W.length-1];if(a&&b&&a!=b){const d=+b.data.kg-a.data.kg;return heroEl('Napredak',`${d>0?'+':d<0?'−':''}${n1(Math.abs(d))} kg od početka.`,`Sad ${n1(b.data.kg)} kg, prvi unos ${n1(a.data.kg)} kg (${fmt(a.day)}).`)}}
   if(PV.tab=='zna')return heroEl('Napredak','Tvoje značke.','Dodirni značku za detalje i sljedeću razinu.');
   if(PV.tab=='sna'){const m=workouts().filter(r=>r.day>=addD(t,-29)).reduce((s,r)=>s+(r.data.prs||[]).length,0);return heroEl('Napredak',m?`${pl3(m,'rekord','rekorda','rekorda')} u 30 dana.`:'Snaga se gradi.','Prati težine, volumen i rad po mišićima.')}
-  const A=adherence(LOGS,PROG,4),dn=A.reduce((s,w)=>s+Math.min(w.dn,w.pl),0),p=A.reduce((s,w)=>s+w.pl,0);return heroEl('Napredak',p?`${dn} od ${TR3(p)}.`:'Tvoj napredak',p?'Toliko si odradio u zadnja 4 tjedna.':'')}
+  const A=adherence(LOGS,PROG,4),dn=A.reduce((s,w)=>s+Math.min(w.dn,w.pl),0),p=A.reduce((s,w)=>s+w.pl,0);if(!workouts().length)return heroEl('Napredak','Ovdje raste tvoj napredak.','Prvi podaci se pojave nakon prvog treninga.');return heroEl('Napredak',p?`${dn} od ${TR3(p)}.`:'Tvoj napredak',p?'Toliko si odradio u zadnja 4 tjedna.':'')}
  if(VIEW=='pack'){const k=((ME&&ME.packs)||[]).filter(k=>k.e>=t&&(!k.t||k.used<k.t)).sort((a,b)=>b.e.localeCompare(a.e))[0];return heroEl('Moj račun',k?`Još ${pl3(daysTo(k.e),'dan','dana','dana')} suradnje.`:'Nema aktivnog paketa.',k?`${esc(k.n)}, do ${fmt(k.e)}.`:'Za produljenje se javi treneru.')}
  return''}
 {const old=shell;shell=function(inner,tb){old(inner,tb);const top=$('#top');if(!top)return;let h='';
@@ -100,4 +100,4 @@ function nLog(ei,si){setOk(ei,si);const d=getDr();if(!d)return;const g=wGroups(d
  $('#top').insertAdjacentHTML('afterend',heroEl('',head,sub));const on=main.querySelector('.nchips .on');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-16};
  Object.defineProperty(wv,'asked',{get:()=>old.asked,set:v=>old.asked=v})}
 {const b=beginW;beginW=function(...a){FOC=null;return b(...a)}}
-boot();
+if(!window.KFIT_MOJA)boot();
