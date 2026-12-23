@@ -1,0 +1,7 @@
+# Datoteke koje se NE objavljuju na app.kfit.hr
+exclude:
+  - supabase
+  - supabase.sql
+  - supabase-klijenti.sql
+  - README.md
+  - LICENSE
