@@ -20,7 +20,8 @@ const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite
 const n1=v=>v==null||v===''?'—':(+v).toLocaleString('hr-HR',{maximumFractionDigits:1});
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const PFX=window.KFIT_PFX||'';
+const LS={get(k,d){try{const v=localStorage.getItem(PFX+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(PFX+k)}catch(e){}}};
 
 /* ručno crtane ikone (iste na svakom mobitelu) */
 const P={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
@@ -48,8 +49,8 @@ const I=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">$
 let T0;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(T0);T0=setTimeout(()=>t.classList.remove('on'),ms||2400)}
 
 /* ============ POSTAVKE, TEME ============ */
-const ACC={kfit:['#c9a54e','#86671d'],bakar:['#e0975c','#b4622a'],crvena:['#f07a6a','#c0392b'],narancasta:['#f59e42','#c2610c'],zlatna:['#e8c35a','#9a7400'],zelena:['#5fd08a','#15803d'],tirkiz:['#4fd1c5','#0f766e'],plava:['#6fa8f5','#1d5fc4'],ljubicasta:['#b18cf5','#6d3fd1']};
-const ACCN={kfit:'K-FIT zlatna',bakar:'Bakar',crvena:'Crvena',narancasta:'Narančasta',zlatna:'Zlatna',zelena:'Zelena',tirkiz:'Tirkizna',plava:'Plava',ljubicasta:'Ljubičasta'};
+const ACC={bordo:['#e5d2ba','#a3222f'],kfit:['#c9a54e','#86671d'],bakar:['#e0975c','#b4622a'],crvena:['#f07a6a','#c0392b'],narancasta:['#f59e42','#c2610c'],zlatna:['#e8c35a','#9a7400'],zelena:['#5fd08a','#15803d'],tirkiz:['#4fd1c5','#0f766e'],plava:['#6fa8f5','#1d5fc4'],ljubicasta:['#b18cf5','#6d3fd1']};
+const ACCN={bordo:'K-FIT bordo',kfit:'K-FIT zlatna',bakar:'Bakar',crvena:'Crvena',narancasta:'Narančasta',zlatna:'Zlatna',zelena:'Zelena',tirkiz:'Tirkizna',plava:'Plava',ljubicasta:'Ljubičasta'};
 const DEF_SET={lang:null,goalKg:null,effort:'rir',wake:true,theme:'auto',acc:'tirkiz',fig:'m',notif:false};
 function applyTheme(s){const r=document.documentElement;if(!s.theme||s.theme=='auto')r.removeAttribute('data-theme');else r.dataset.theme=s.theme;const a=ACC[s.acc]||ACC.tirkiz;r.style.setProperty('--acc-d',a[0]);r.style.setProperty('--acc-l',a[1]);
  setTimeout(()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor},0)}
@@ -57,7 +58,7 @@ applyTheme(LS.get('kfitk-theme',{}));
 
 /* ============ JEZIK (HR / EN) ============
    Bira se na prijavi; mijenja nazive vježbi i tekst prijave. */
-let LANG=LS.get('kfitk-lang',null)||((navigator.language||'hr').toLowerCase().startsWith('en')?'en':'hr');
+let LANG=LS.get('kfitk-lang',null)||'hr';
 const T=(h,e)=>LANG=='en'?e:h;
 const langSeg=(fn='setLang')=>`<div class="seg" style="width:112px" role="group" aria-label="Jezik / Language"><button type="button" class="${LANG=='hr'?'on':''}" onclick="${fn}('hr')">HR</button><button type="button" class="${LANG=='en'?'on':''}" onclick="${fn}('en')">EN</button></div>`;
 function setLang(l){LANG=l;LS.set('kfitk-lang',l);document.documentElement.lang=l;if(ROLE=='client'){saveSet({lang:l});keepScroll(render)}else if(ROLE=='coach'){keepScroll(coachRender)}else loginView()}
@@ -65,12 +66,12 @@ document.documentElement.lang=LANG;
 
 /* ============ PODACI ============ */
 const PREVIEW=!!window.KFIT_PREVIEW; /* samo za pregled na linku: uvijek demo, bez baze */
-const DEMO=PREVIEW||new URLSearchParams(location.search).has('demo')||LS.get('kfitk-demo-on',false);
+const DEMO=PREVIEW||!!window.KFIT_MOJA||new URLSearchParams(location.search).has('demo')||LS.get('kfitk-demo-on',false);
 let SB=null,ROLE=null,CID=null,ME=null,PROG=null,LOGS=[],VIEW='home',CUST=[];
 let COACH={list:[],links:{},act:{},sel:null,tab:'prog',prog:null,logs:[]};
 const EMPTY_PROG=()=>({msg:'',water:3000,glass:250,steps:8000,days:[]});
-const setts=(L=LOGS)=>{const r=L.find(x=>x.kind=='settings');return{...DEF_SET,...(r?r.data:{})}};
-async function saveSet(p,cid){const L=cid?COACH.logs:LOGS,s={...setts(L),...p},r={id:'settings',kind:'settings',day:today(),data:s};
+const setts=(L=LOGS)=>{const r=L.find(x=>x.kind=='settings');const d=r?r.data:{};return{...DEF_SET,...d,theme:d.theme2||'dark',acc:d.acc2||'bordo'}};
+async function saveSet(p,cid){const L=cid?COACH.logs:LOGS,s={...setts(L),...p},o=(L.find(x=>x.kind=='settings')||{data:{}}).data,r={id:'settings',kind:'settings',day:today(),data:{...s,theme2:s.theme,acc2:s.acc,theme:o.theme||'auto',acc:o.acc||'tirkiz'}}; /* stara aplikacija zadrzava svoju temu */
  if(cid){const i=L.findIndex(x=>x.id=='settings');if(i>=0)L[i]=r;else L.push(r);try{await API.put(cid,r)}catch(e){toast('Spremanje nije uspjelo.')}return}
  await put(r);applyTheme(s);LS.set('kfitk-theme',{theme:s.theme,acc:s.acc});evidTheme()}
 
@@ -141,8 +142,8 @@ const workouts=(L=LOGS)=>byKind('workout',L).sort((a,b)=>a.day.localeCompare(b.d
 
 /* ============ PRIJAVA ============ */
 const app=$('#app');
-function shell(inner,tabs){if(tabs===undefined&&ROLE=='coach'&&typeof coachTabs=='function')tabs=coachTabs();app.innerHTML=(DEMO?`<div class="demo-banner">Demo: izmišljeni podaci, spremaju se samo u ovom pregledniku ${PREVIEW?'':'· <button class="b" style="text-decoration:underline" onclick="exitDemo()">Izađi</button>'} · <button class="b" style="text-decoration:underline" onclick="resetDemo()">Resetiraj</button></div>`:'')+
-`<header id="top"><div class="brand">K<b>-</b>FIT</div><span class="chip ${ROLE=='coach'?'acc':''}">${ROLE=='coach'?'Trener':'Klijent'}</span><div class="sp"></div>${typeof chatBtn=='function'?chatBtn():''}${DEMO?`<button class="btn sm ghost" onclick="demoSwitch()">${ROLE=='coach'?'Kao klijent':'Kao trener'}</button>`:''}</header><main id="main">${inner}</main>${tabs||''}`;afterRender();if(typeof chatInit=='function')chatInit()}
+function shell(inner,tabs){if(tabs===undefined&&ROLE=='coach'&&typeof coachTabs=='function')tabs=coachTabs();app.innerHTML=(DEMO&&!window.KFIT_MOJA?`<div class="demo-banner">Test, izmišljeni podaci ${PREVIEW?'':'· <button class="b" style="text-decoration:underline" onclick="exitDemo()">Izađi</button>'} · <button class="b" style="text-decoration:underline" onclick="resetDemo()">Resetiraj</button></div>`:'')+
+`<header id="top"><div class="brand"><svg class="wm" viewBox="0 0 415 108" role="img" aria-label="K-FIT" fill="currentColor"><path d="M22 0H53L45 37 7 72Z"/><path d="M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z"/><path d="M55 37 95 0H137L94 37Z"/><path d="M96 44H159L154 67H107Z"/><path d="M179 0H266L260 26H205L202 44H247L242 68H197L189 108H157Z"/><path d="M275 0H307L285 108H253Z"/><path d="M317 0H415L409 26H376L359 108H327L344 26H311Z"/></svg></div><span class="chip ${ROLE=='coach'?'acc':''}">${ROLE=='coach'?'Trener':'Klijent'}</span><div class="sp"></div>${typeof chatBtn=='function'?chatBtn():''}${DEMO?`<button class="btn sm ghost" onclick="demoSwitch()">${ROLE=='coach'?'Kao klijent':'Kao trener'}</button>`:''}</header><main id="main">${inner}</main>${tabs||''}`;afterRender();if(typeof chatInit=='function')chatInit()}
 function exitDemo(){LS.set('kfitk-demo-on',false);location.href=location.pathname}
 function resetDemo(){LS.del('kfitk-demo6');LS.del(DK);MEMDB=null;if(PREVIEW){VIEW='home';return enter()}location.reload()}
 let DROLE=null;function demoSwitch(){DROLE=ROLE=='coach'?'client':'coach';LS.set('kfitk-demo-role',DROLE);if(PREVIEW){VIEW='home';COACH.sel=null;return enter()}location.reload()}
@@ -193,7 +194,7 @@ function pwChangeM(){const o=sheet(`<form class="stack" id="pcf">${sheetHd('Prom
   if(DEMO){close(o);toast('U demu se lozinka ne mijenja.');return}const{error}=await SB.auth.updateUser({password:a});if(error){er.textContent=error.message;return}close(o);toast('Lozinka promijenjena.')}}
 function loginView(msg){ROLE=null;const m={in:T('Prijavi se','Sign in'),up:T('Napravi račun','Create account'),re:T('Pošalji link','Send link')}[AUTHMODE];
 app.innerHTML=`<div style="padding:16px"><form id="lg" class="center card stack" autocomplete="on">
-<div class="between"><div class="brand" style="font-size:30px">K<b>-</b>FIT</div>${langSeg()}</div><p class="mute s">${T('Tvoj program, treninzi i napredak na jednom mjestu.','Your program, workouts and progress in one place.')}</p><p class="xs mute" style="margin-top:-6px">${T('Jezik naziva vježbi možeš promijeniti i kasnije u postavkama.','You can change the exercise name language later in settings.')}</p>
+<div class="between"><div class="brand" style="font-size:30px"><svg class="wm" viewBox="0 0 415 108" role="img" aria-label="K-FIT" fill="currentColor"><path d="M22 0H53L45 37 7 72Z"/><path d="M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z"/><path d="M55 37 95 0H137L94 37Z"/><path d="M96 44H159L154 67H107Z"/><path d="M179 0H266L260 26H205L202 44H247L242 68H197L189 108H157Z"/><path d="M275 0H307L285 108H253Z"/><path d="M317 0H415L409 26H376L359 108H327L344 26H311Z"/></svg></div>${langSeg()}</div><p class="mute s">${T('Tvoj program, treninzi i napredak na jednom mjestu.','Your program, workouts and progress in one place.')}</p><p class="xs mute" style="margin-top:-6px">${T('Jezik naziva vježbi možeš promijeniti i kasnije u postavkama.','You can change the exercise name language later in settings.')}</p>
 <div class="seg"><button type="button" class="${AUTHMODE=='in'?'on':''}" onclick="AUTHMODE='in';loginView()">${T('Prijava','Sign in')}</button><button type="button" class="${AUTHMODE=='up'?'on':''}" onclick="AUTHMODE='up';loginView()">${T('Registracija','Sign up')}</button></div>
 ${AUTHMODE=='up'?`<p class="xs mute">${T('Već treniraš s trenerom? Koristi <b>isti email</b> koji si mu dao. Novi si? Nakon potvrde emaila ispunjavaš kratki upitnik i tvoj profil se kreira sam.','Already training with the coach? Use the <b>same email</b> you gave him. New here? After confirming your email you fill in a short questionnaire and your profile is created automatically.')}</p>`:''}
 <label class="f">${AUTHMODE=='in'?T('Korisničko ime ili email','Username or email'):'Email'}<input class="inp" id="lem" type="${AUTHMODE=='in'?'text':'email'}" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
@@ -318,7 +319,7 @@ ${row('sun','Ekran ostaje upaljen','dok traje trening',tg(s.wake,"saveSet({wake:
 ${row('bolt','Težina serije','RIR ili RPE kao dodatni stupac',`<select class="inp" style="width:auto;min-height:36px" onchange="saveSet({effort:this.value}).then(()=>keepScroll(render))">${[['off','Isključeno'],['rir','RIR'],['rpe','RPE']].map(([v,l])=>`<option value="${v}" ${s.effort==v?'selected':''}>${l}</option>`).join('')}</select>`)}
 ${row('body','Figura na mapi mišića','',`<div class="seg" style="width:120px"><button class="${s.fig!='f'?'on':''}" onclick="saveSet({fig:'m'}).then(()=>keepScroll(render))">M</button><button class="${s.fig=='f'?'on':''}" onclick="saveSet({fig:'f'}).then(()=>keepScroll(render))">Ž</button></div>`)}
 <div><div class="row" style="margin-bottom:10px">${I('sun')}<div class="b s">Tema</div></div><div class="seg">${[['auto','Auto'],['dark','Tamna'],['light','Svijetla']].map(([v,l])=>`<button class="${s.theme==v?'on':''}" onclick="saveSet({theme:'${v}'}).then(()=>keepScroll(render))">${l}</button>`).join('')}</div>
-<div class="accs" style="margin-top:12px">${Object.keys(ACC).map(k=>`<button class="${s.acc==k?'on':''}" style="background:${ACC[k][0]}" title="${ACCN[k]}" aria-label="${ACCN[k]}" onclick="saveSet({acc:'${k}'}).then(()=>keepScroll(render))"></button>`).join('')}</div></div>
+<div class="accs" style="margin-top:12px">${Object.keys(ACC).map(k=>`<button class="${s.acc==k?'on':''}" style="background:${k=='bordo'?ACC[k][1]:ACC[k][0]}" title="${ACCN[k]}" aria-label="${ACCN[k]}" onclick="saveSet({acc:'${k}'}).then(()=>keepScroll(render))"></button>`).join('')}</div></div>
 </div></div>
 <div class="card stack"><button class="btn ghost" onclick="chatM(CID)">${I('msg')} Poruka treneru</button><button class="btn ghost" onclick="exportData()">${I('file')} Izvezi moje podatke (JSON)</button><button class="btn ghost" onclick="installHelp()">${I('down')} Dodaj na početni zaslon</button><a class="btn ghost" href="privatnost.html" target="_blank">${I('file')} Privatnost i uvjeti</a><button class="btn ghost" onclick="pwChangeM()">${I('edit')} Promijeni lozinku</button><button class="btn ghost" onclick="logout()">${I('out')} Odjava</button></div><p class="xs mute" style="text-align:center;margin-top:10px">K-FIT verzija ${APPV}</p></div>`}
 async function toggleNotif(){const s=setts();if(!s.notif&&'Notification' in window&&Notification.permission!='granted'){const p=await Notification.requestPermission();if(p!='granted')toast('Obavijesti nisu dopuštene. Ostaju zvuk i vibracija.')}await saveSet({notif:!s.notif});keepScroll(render)}

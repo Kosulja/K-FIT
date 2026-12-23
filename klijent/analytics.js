@@ -6,14 +6,14 @@ PV.tab=PV.tab||'pre';PV.vm=PV.vm||'vol';PV.em=PV.em||'1rm';PV.ms=PV.ms||'waist';
 /* ---------- interaktivni stupčasti graf ---------- */
 const BC={};
 function barSVG(items,o={}){if(!items.length||items.every(x=>!x.v))return `<div class="empty">${o.empty||'Još nema podataka.'}</div>`;
- const id='bc'+uid(),W=600,H=o.h||180,pl=40,pr=10,pt=14,pb=26,n=items.length,mx=Math.max(o.goal||0,...items.map(x=>x.v))*1.08||1,bw=(W-pl-pr)/n,Y=v=>pt+(1-v/mx)*(H-pt-pb);
- const step=Math.ceil(n/7),tk=[0,mx/2,mx/1.08].map(v=>Math.round(v));
+ const id='bc'+uid(),W=360,H=o.h||180,pl=44,pr=10,pt=14,pb=26,n=items.length,mx=Math.max(o.goal||0,...items.map(x=>x.v))*1.08||1,bw=(W-pl-pr)/n,Y=v=>pt+(1-v/mx)*(H-pt-pb);
+ const step=Math.ceil(n/5),tk=[0,mx/2,mx/1.08].map(v=>Math.round(v));
  BC[id]={items,bw,pl,W,H,fmt:o.fmt||(v=>n1(v))};after(()=>bindBars(id));
  return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||'Graf')}">
-${tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${o.short?o.short(v):n1(v)}</text>`).join('')}
+${tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${o.short?o.short(v):n1(v)}</text>`).join('')}
 ${o.goal?`<line x1="${pl}" x2="${W-pr}" y1="${Y(o.goal)}" y2="${Y(o.goal)}" stroke="var(--ok)" stroke-dasharray="6 5" stroke-width="1.5"/>`:''}
 ${items.map((x,i)=>{const h=Math.max(x.v?3:0,(H-pt-pb)-(Y(x.v)-pt));return `<rect data-i="${i}" x="${pl+i*bw+bw*.16}" y="${H-pb-h}" width="${bw*.68}" height="${h}" rx="4" fill="${i==n-1?'var(--acc)':`color-mix(in srgb,var(--acc) 48%,var(--soft))`}"/>`}).join('')}
-${items.map((x,i)=>i%step==0||i==n-1?`<text x="${pl+i*bw+bw/2}" y="${H-7}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(x.l)}</text>`:'').join('')}
+${items.map((x,i)=>(i%step==0&&n-1-i>=step)||i==n-1?`<text x="${pl+i*bw+bw/2}" y="${H-7}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(x.l)}</text>`:'').join('')}
 </svg><div class="tip"></div></div>`}
 function bindBars(id){const c=BC[id],el=document.getElementById(id);if(!c||!el)return;const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),R=[...svg.querySelectorAll('rect[data-i]')];
  const show=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*c.W,i=Math.max(0,Math.min(c.items.length-1,Math.floor((sx-c.pl)/c.bw))),x=c.items[i],rc=R[i];

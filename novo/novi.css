@@ -67,3 +67,6 @@ h1,h2,.sheet h2{text-transform:uppercase;letter-spacing:.01em}.nh h1{font-size:c
 h2,.sheet h2{font-size:24px}h3{font-size:21px;line-height:1.15}.big{font-size:42px}.nstep .big{font-size:50px}.bb text{font-family:"Barlow Condensed",sans-serif}
 #top{padding-top:calc(14px + env(safe-area-inset-top,0px))}#toast{top:calc(14px + env(safe-area-inset-top,0px))}.demo-banner{padding-top:calc(8px + env(safe-area-inset-top,0px))}.demo-banner~#top,.demo-banner+div #top{padding-top:14px}
 .proba #top .brand::after{content:"proba";margin-left:8px;font:600 13px Barlow,sans-serif;opacity:.85}
+
+/* stariji iOS (prije 17.5) ne zna light-dark() */
+@supports not (color:light-dark(#000,#fff)){:root:root:root{--bg:#0c0a09;--card:#1a1514;--soft:#292120;--line:#3a302d;--ink:#f7f3ee;--mute:#b3a496;--b-base:#443935;--b-neu:#332a28;--ok:#bdb775;--ok-soft:#302e1b}:root:root:root[data-theme="light"]{--bg:#f1e9de;--card:#fffcf7;--soft:#f3ebe0;--line:#dfd2c1;--ink:#211715;--mute:#6d5d54;--b-base:#dccfbf;--b-neu:#efe5d8;--ok:#5f5d1e;--ok-soft:#ebe8cd}}

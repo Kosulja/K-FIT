@@ -24,7 +24,7 @@ const vol=r=>(r.data.ex||[]).reduce((s,e)=>s+(e.sets||[]).reduce((a,x)=>a+(+x.kg
 /* ============ GRAFOVI ============ */
 const CH={};
 function chartSVG(pts,o={}){if(pts.length<2)return `<div class="empty">${o.empty||'Treba barem dva unosa za graf.'}</div>`;
- const id='ch'+uid(),W=600,H=o.h||190,pl=38,pr=14,pt=16,pb=26,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v),g=o.goal;
+ const id='ch'+uid(),W=360,H=o.h||190,pl=44,pr=14,pt=16,pb=26,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v),g=o.goal;
  const all=g!=null?[...ys,g]:ys,mn=Math.min(...all),mx=Math.max(...all),pad=Math.max(.5,(mx-mn)*.12),lo=mn-pad,hi=mx+pad,x0=Math.min(...xs),x1=Math.max(...xs);
  const X=t=>pl+(t-x0)/(x1-x0||1)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo||1)*(H-pt-pb);
  const tk=[lo+pad,(lo+hi)/2,hi-pad];let seg='';
@@ -34,11 +34,11 @@ function chartSVG(pts,o={}){if(pts.length<2)return `<div class="empty">${o.empty
  CH[id]={pts,X,Y,xs,W,H,unit:o.unit||'',lbl:o.lbl};
  after(()=>bindChart(id));
  return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||'Graf')}">
-${tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${n1(v)}</text>`).join('')}
-${g!=null?`<line x1="${pl}" x2="${W-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W-pr}" y="${Y(g)-6}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ok)">cilj ${n1(g)}</text>`:''}
+${tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${n1(v)}</text>`).join('')}
+${g!=null?`<line x1="${pl}" x2="${W-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W-pr}" y="${Y(g)-6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ok)">cilj ${n1(g)}</text>`:''}
 ${seg}${pts.length<=60?pts.map((p,i)=>`<circle cx="${X(xs[i])}" cy="${Y(p.v)}" r="2.6" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1"/>`).join(''):''}
 <circle class="cur" r="5.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2" style="display:none"/>
-<text x="${pl}" y="${H-6}" font-size="11" fill="var(--mute)">${fmt(pts[0].d).slice(0,5)}</text><text x="${X(pd(mid.d).getTime())}" y="${H-6}" font-size="11" fill="var(--mute)" text-anchor="middle">${fmt(mid.d).slice(0,5)}</text><text x="${W-pr}" y="${H-6}" font-size="11" fill="var(--mute)" text-anchor="end">${fmt(pts[pts.length-1].d).slice(0,5)}</text></svg><div class="tip"></div></div>`}
+<text x="${pl}" y="${H-6}" font-size="13" fill="var(--mute)">${fmt(pts[0].d).slice(0,5)}</text><text x="${X(pd(mid.d).getTime())}" y="${H-6}" font-size="13" fill="var(--mute)" text-anchor="middle">${fmt(mid.d).slice(0,5)}</text><text x="${W-pr}" y="${H-6}" font-size="13" fill="var(--mute)" text-anchor="end">${fmt(pts[pts.length-1].d).slice(0,5)}</text></svg><div class="tip"></div></div>`}
 function bindChart(id){const c=CH[id],el=document.getElementById(id);if(!c||!el)return;const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cur=svg.querySelector('.cur');
  const show=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*c.W;let bi=0,bd=1e9;c.xs.forEach((x,i)=>{const d=Math.abs(c.X(x)-sx);if(d<bd){bd=d;bi=i}});const p=c.pts[bi],px=c.X(c.xs[bi]),py=c.Y(p.v);
   cur.setAttribute('cx',px);cur.setAttribute('cy',py);cur.style.display='';tip.style.display='block';tip.style.left=(px/c.W*r.width)+'px';tip.style.top=(py/c.H*r.height)+'px';tip.textContent=fmt(p.d)+' · '+(c.lbl?c.lbl(p):n1(p.v)+' '+c.unit)};

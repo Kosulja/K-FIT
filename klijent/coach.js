@@ -185,7 +185,7 @@ async function boot(){
 }
 window.addEventListener('beforeunload',e=>{if(EDIRTY){e.preventDefault();e.returnValue=''}});
 if(!PREVIEW&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-boot();
+/* boot() pokrece novi.js */
 
 /* ============ Pristup aplikaciji: trener otvara račun, daje novu lozinku, ukida pristup ============ */
 const PWW=['Snaga','Cucanj','Zgib','Bucica','Sipka','Plank','Potisak','Iskorak','Veslanje','Trbuh','Kardio','Forma'];

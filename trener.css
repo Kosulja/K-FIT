@@ -1,0 +1,28 @@
+/* Trenerska evidencija u izgledu K-FIT aplikacije. Samo stil. */
+:root:root:root{--bg:light-dark(#f1e9de,#0c0a09);--card:light-dark(#fffcf7,#1a1514);--soft:light-dark(#f3ebe0,#292120);--line:light-dark(#dfd2c1,#3a302d);--ink:light-dark(#211715,#f7f3ee);--mute:light-dark(#6d5d54,#b3a496);--ok:light-dark(#5f5d1e,#bdb775);--ok-soft:light-dark(#ebe8cd,#302e1b);--field:color-mix(in srgb,var(--acc) 45%,#1a0d05);--shadow:none}
+:root:root:root.bordo{--field:#6b1720}
+body{font-family:Barlow,system-ui,sans-serif;font-size:16px}
+.font-display{font-family:"Barlow Condensed","Arial Narrow",sans-serif!important;font-style:normal!important;font-weight:700!important;letter-spacing:.01em!important;font-size:1.5rem;line-height:1.1}
+h1.font-display{font-size:2.3rem!important;text-transform:uppercase!important}
+.card{border:0;border-radius:20px;box-shadow:none!important}.today{background:var(--card)}
+.btn,.btn-sm,.icon-btn,.inp,.seg{border-radius:12px}.btn{min-height:46px;font-size:15px}.btn-sm{min-height:42px}.trbtn,.icon-btn{min-height:42px}
+.btn:not(.btn-acc),.icon-btn{background:var(--soft);border-color:transparent}
+html.bordo .btn-acc{background:#a3222f!important;color:#fbeedd!important;box-shadow:none!important;border:0}
+.topbar{background:var(--field);border:0;backdrop-filter:none;-webkit-backdrop-filter:none}body{padding-top:0}.topbar{top:0;padding-top:env(safe-area-inset-top,0px)}
+.topbar .logo{color:#e5d2ba;font-size:0!important;display:flex;align-items:center;min-height:44px}.logo .wm{height:22px;width:auto}
+.topbar #syncst,.topbar .icon-btn{color:#fbeedd;background:#ffffff26}.dnav button,.dnav button:hover{color:#fbeeddcc}.dnav button.on{color:#fff;box-shadow:inset 0 -3px 0 #e5d2ba}
+.tabs button{font-size:13px;min-height:58px}
+.th{background:var(--field);color:#fff;margin:-1.5rem 0 1rem;padding:12px 0 22px;box-shadow:0 0 0 100vmax var(--field);clip-path:inset(0 -100vmax)}
+.emb .th{margin-top:-14px}
+.th .in{display:grid;gap:14px}.th h1{font:700 clamp(36px,10vw,54px)/.98 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;color:#fbeedd;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.th p{margin:0;color:#fbeedd}.th .meta{font-size:15px}.th .act{display:flex;flex-wrap:wrap;gap:8px}
+.th .btn,html.bordo .th .btn{background:#ffffff26!important;color:#fff!important;border:0}.th .btn-acc,html.bordo .th .btn-acc{background:#e5d2ba!important;color:#551319!important}
+.th svg.bb{width:100%;max-width:440px;height:auto;display:block}.bb text{font-family:"Barlow Condensed",sans-serif}
+@media(min-width:900px){.th.dash .in{grid-template-columns:minmax(0,1fr) 440px;align-items:center}.th.dash .bb{grid-column:2;grid-row:1/4}}
+.pill{font-size:13px}.eyebrow,.text-xs{font-size:13px}
+.sheet{border-color:transparent}
+
+/* stariji iOS (prije 17.5) ne zna light-dark() */
+@supports not (color:light-dark(#000,#fff)){:root:root:root{--bg:#0c0a09;--card:#1a1514;--soft:#292120;--line:#3a302d;--ink:#f7f3ee;--mute:#b3a496;--ok:#bdb775;--ok-soft:#302e1b}:root:root:root[data-theme="light"]{--bg:#f1e9de;--card:#fffcf7;--soft:#f3ebe0;--line:#dfd2c1;--ink:#211715;--mute:#6d5d54;--ok:#5f5d1e;--ok-soft:#ebe8cd}}
+.card .truncate.font-display{overflow:visible;text-overflow:clip;white-space:normal;font-size:1.35rem}
+@media(min-width:768px){.th+.grid>section:last-child:nth-child(odd){grid-column:1/-1}}

@@ -2,11 +2,11 @@
 <html lang="hr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>K-FIT</title>
-<meta name="theme-color" content="#0e0f11">
+<meta name="theme-color" content="#6b1720">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="K-FIT"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex,nofollow">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/k-192.png"><link rel="apple-touch-icon" href="icons/k-180.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="lib/supabase.js"></script>
@@ -127,10 +127,11 @@ input[type=date]::-webkit-datetime-edit{padding:0}
 /* naslovi: Amiri kurziv */
 .font-display{font-family:Amiri,Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;font-size:1.25em}
 </style>
+<link rel="stylesheet" href="trener.css">
 
 <header class="topbar">
 <div class="mx-auto max-w-[1280px] px-4 md:px-8 h-16 flex items-center gap-6">
-<button class="logo" onclick="go('dash')" aria-label="K-FIT početna">K<b>-</b>FIT</button>
+<button class="logo" onclick="go('dash')" aria-label="K-FIT početna"><svg class="wm" viewBox="0 0 415 108" role="img" aria-label="K-FIT" fill="currentColor"><path d="M22 0H53L45 37 7 72Z"/><path d="M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z"/><path d="M55 37 95 0H137L94 37Z"/><path d="M96 44H159L154 67H107Z"/><path d="M179 0H266L260 26H205L202 44H247L242 68H197L189 108H157Z"/><path d="M275 0H307L285 108H253Z"/><path d="M317 0H415L409 26H376L359 108H327L344 26H311Z"/></svg></button>
 <nav id="nav" class="dnav hidden md:flex items-center gap-1 self-stretch"></nav>
 <div class="ml-auto flex items-center gap-3"><button id="syncst" class="flex items-center gap-2 text-xs font-semibold text-mute rounded-lg px-2 py-2 hover:bg-soft" aria-live="polite" onclick="diag()" title="Stanje sinkronizacije"></button><button class="icon-btn" style="width:38px;height:38px" aria-label="Sigurnost i backup" onclick="go('set')"><i data-lucide="shield-check" class="w-4 h-4"></i></button></div>
 </div>
@@ -191,7 +192,7 @@ const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
 const IC=(n,c='w-4 h-4')=>`<i data-lucide="${n}" class="${c}"></i>`;
 const pill=(k,t)=>`<span class="pill pill-${k}">${t}</span>`;
 const B=(cls,ic,txt,oc)=>`<button class="btn ${cls}" onclick="${oc}">${ic?IC(ic):''}<span>${txt}</span></button>`;
-const hd=(t,sub,a)=>`<div class="flex flex-wrap items-end justify-between gap-3 mb-5"><div class="min-w-0"><h1 class="font-display text-3xl md:text-4xl font-bold tracking-tight uppercase">${t}</h1>${sub?`<p class="text-mute text-sm mt-0.5">${sub}</p>`:''}</div><div class="flex flex-wrap items-center gap-2">${a||''}</div></div>`;
+const hd=(t,sub,a)=>window.trenerHd?trenerHd(t,sub,a):`<div class="flex flex-wrap items-end justify-between gap-3 mb-5"><div class="min-w-0"><h1 class="font-display text-3xl md:text-4xl font-bold tracking-tight uppercase">${t}</h1>${sub?`<p class="text-mute text-sm mt-0.5">${sub}</p>`:''}</div><div class="flex flex-wrap items-center gap-2">${a||''}</div></div>`;
 const stat=(l,v,ic,tone,oc)=>`<div class="card p-4 flex items-start gap-3 min-w-0 ${oc?'cursor-pointer hover:bg-soft':''}" ${oc?`role="button" tabindex="0" onclick="${oc}"`:''}><span class="ibub ibub-${tone||'acc'}">${IC(ic,'w-5 h-5')}</span><div class="min-w-0"><div class="text-xs text-mute">${l}</div><div class="font-display text-2xl md:text-3xl font-bold leading-tight tnum truncate">${v}</div></div></div>`;
 const sec=(t,ic,body,extra,btn)=>`<section class="card p-4 md:p-5 min-w-0 ${extra||''}"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="flex items-center gap-2 font-display text-xl font-semibold uppercase tracking-wide min-w-0">${IC(ic,'w-5 h-5 text-acc flex-none')}<span class="truncate">${t}</span></h3>${btn||''}</div>${body}</section>`;
 const empty=t=>`<div class="text-sm text-mute py-2">${t}</div>`;
@@ -305,7 +306,7 @@ const ag=sec(WDL[pd(SD).getDay()]+', '+fmt(SD),'clock',L.length||OL.length?`<div
 return hd('Kalendar','',B('','calendar-check','Danas',`CAL.d=today();CAL.s=today();render()`)+B('btn-acc','plus','Zakaži trening',`trM({d:'${SD}'})`))+`<div class="flex flex-wrap items-center gap-3 mb-4"><div class="flex items-center gap-1"><button class="icon-btn" aria-label="Prethodno" onclick="shift(-1)">${IC('chevron-left','w-5 h-5')}</button><div class="font-display text-xl font-semibold text-center min-w-[9.5rem] uppercase tracking-wide">${title}</div><button class="icon-btn" aria-label="Sljedeće" onclick="shift(1)">${IC('chevron-right','w-5 h-5')}</button></div><div class="seg">${[['month','Mjesec'],['week','Tjedan'],['day','Dan']].map(m=>`<button class="${CAL.m==m[0]?'on':''}" onclick="CAL.m='${m[0]}';if(CAL.m=='day')CAL.d=CAL.s||CAL.d;render()">${m[1]}</button>`).join('')}</div><div class="flex items-center gap-3 text-xs text-mute ml-auto"><span class="flex items-center gap-1.5"><i class="dt dt-acc"></i>Zakazano</span><span class="flex items-center gap-1.5"><i class="dt dt-ok"></i>Odrađeno</span><span class="flex items-center gap-1.5"><i class="dt dt-mute"></i>Otkazano</span><span class="flex items-center gap-1.5"><i class="dt dt-onl"></i>Online plan</span></div></div>${h}${ag}`}
 /* FINANCIJE */
 let CH={mv:[],yr:''},CHART=null;
-const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cv=n=>{const e=document.createElement('i');e.style.color='var('+n+')';document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
 function drawChart(){const el=$('#rev');if(!el||!window.Chart)return;if(CHART){CHART.destroy();CHART=null}
 const cur=(new Date()).getFullYear()==+CH.yr?new Date().getMonth():-1,mute=cv('--mute'),line=cv('--line'),acc=cv('--acc'),mid=cv('--acc-mid'),red=matchMedia('(prefers-reduced-motion: reduce)').matches;
 Chart.defaults.font.family="'Hanken Grotesk', Archivo, system-ui, sans-serif";
@@ -411,8 +412,8 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventLi
 
 <script>
 /* boja naglaska ista kao u K-FIT aplikaciji (Postavke > Izgled); zadano tirkizna */
-(function(){const A={kfit:['#c9a54e','#86671d'],bakar:['#e0975c','#b4622a'],crvena:['#f07a6a','#c0392b'],narancasta:['#f59e42','#c2610c'],zlatna:['#e8c35a','#9a7400'],zelena:['#5fd08a','#15803d'],tirkiz:['#4fd1c5','#0f766e'],plava:['#6fa8f5','#1d5fc4'],ljubicasta:['#b18cf5','#6d3fd1']};
-function ap(){let t={};try{t=JSON.parse(localStorage.getItem('kfitk-theme')||'{}')}catch(e){}const a=A[t.acc]||A.tirkiz,d=a[0],l=a[1];
+(function(){const A={bordo:['#e5d2ba','#a3222f'],kfit:['#c9a54e','#86671d'],bakar:['#e0975c','#b4622a'],crvena:['#f07a6a','#c0392b'],narancasta:['#f59e42','#c2610c'],zlatna:['#e8c35a','#9a7400'],zelena:['#5fd08a','#15803d'],tirkiz:['#4fd1c5','#0f766e'],plava:['#6fa8f5','#1d5fc4'],ljubicasta:['#b18cf5','#6d3fd1']};
+function ap(){let t={};try{t=JSON.parse(localStorage.getItem('kfitk-theme')||'{}')}catch(e){}const a=A[t.acc]||A.bordo,d=a[0],l=a[1];t.theme=t.theme||'dark';document.documentElement.classList.toggle('bordo',a===A.bordo);
  if(t.theme==='light'||t.theme==='dark')document.documentElement.dataset.theme=t.theme;else if(t.theme==='auto')document.documentElement.removeAttribute('data-theme');
  const dk=`--acc:${d};--acc-ink:#0b0c0d;--acc-soft:color-mix(in srgb,${d} 14%,#17181b);--acc-mid:color-mix(in srgb,${d} 45%,#17181b)`,lt=`--acc:${l};--acc-ink:#ffffff;--acc-soft:color-mix(in srgb,${l} 12%,#ffffff);--acc-mid:color-mix(in srgb,${l} 40%,#ffffff)`;
  let st=document.getElementById('kacc');if(!st){st=document.createElement('style');st.id='kacc';(document.head||document.documentElement).appendChild(st)}
@@ -420,4 +421,5 @@ function ap(){let t={};try{t=JSON.parse(localStorage.getItem('kfitk-theme')||'{}
 .btn-acc{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 70%,#fff),var(--acc) 48%,color-mix(in srgb,var(--acc) 75%,#000))!important;color:var(--acc-ink)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.4),0 10px 22px -12px color-mix(in srgb,var(--acc) 70%,transparent)}`}
 ap();addEventListener('storage',e=>{if(e.key==='kfitk-theme')ap()});window.kfitAcc=ap})();
 </script>
+<script src="trener.js"></script>
 </body></html>
