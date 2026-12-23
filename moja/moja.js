@@ -1,18 +1,19 @@
 /* Osobna probna aplikacija: novi izgled + podaci sa sata. Bez prijave, sve je na ovom mobitelu; sa satom razgovara samo testni API. */
+const SAT_ON=false; /* sat je na cekanju dok ne bude prave iPhone aplikacije; true vraca karticu */
 const SAT_API='https://wkzvnrzaagdxfgtgiajf.supabase.co/functions/v1/wearables';
 {const seed=demoSeed;demoSeed=function(){const d=seed(),c=d.clients.find(x=>x.id==d.links[0].client_id);Object.assign(c,{f:'Domagoj',l:'',goal:''});const me=d.me&&d.me[c.id];if(me){Object.assign(me.client,{f:'Domagoj',l:'',goal:''});me.trainings=[]}d.logs[c.id]=[];d.trainings=[];
  d.prog[c.id].msg='Ovo je tvoja probna aplikacija. Kreće prazna, a sve što upišeš ostaje samo na ovom mobitelu. Program mijenjaš preko gumba „Kao trener”.';return d}}
 let SAT={token:LS.get('sat-token',null),days:LS.get('sat-days',[]),err:''},SATT;
 async function satCall(m,p,body){const r=await fetch(SAT_API+p,{method:m,headers:{...(body?{'content-type':'application/json'}:{}),...(SAT.token&&p!='/pair'?{authorization:'Bearer '+SAT.token}:{})},body:body&&JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Greška '+r.status);e.status=r.status;throw e}return j}
-async function satSync(){if(!SAT.token||ROLE!='client')return;try{const d=(await satCall('GET','/mine?days=30')).daily,neu=JSON.stringify(d)!=JSON.stringify(SAT.days);SAT.days=d;SAT.err='';LS.set('sat-days',d);
+async function satSync(){if(!SAT_ON||!SAT.token||ROLE!='client')return;try{const d=(await satCall('GET','/mine?days=30')).daily,neu=JSON.stringify(d)!=JSON.stringify(SAT.days);SAT.days=d;SAT.err='';LS.set('sat-days',d);
   d.forEach(x=>{const mk=(k,data)=>{const id=k+'-'+x.day,o=LOGS.find(r=>r.id==id);if(o&&(o.data.src!='sat'||JSON.stringify(o.data)==JSON.stringify(data)))return;put({id,kind:k,day:x.day,data})}; /* ručni upis se ne dira */
    if(x.steps!=null)mk('steps',{n:x.steps,src:'sat'});if(x.weight_kg!=null)mk('weight',{kg:+x.weight_kg,src:'sat'})});
   if(neu&&VIEW!='workout'&&!$('.ov'))keepScroll(render)}
  catch(e){SAT.err=e.status==401?'Veza je prekinuta. Spoji sat ponovno.':'Sat se trenutačno ne može osvježiti.'}satStat()}
 const satDay=()=>SAT.days.find(x=>x.day==today());
 const satRows=x=>[['Koraci',x.steps,''],['Puls u mirovanju',x.resting_hr,'/min'],['HRV',x.hrv_ms,'ms'],['Aktivne kalorije',x.active_kcal,'kcal'],['San',x.sleep_min==null?null:Math.floor(x.sleep_min/60)+' h '+x.sleep_min%60+' min','']].filter(r=>r[1]!=null);
-function satCard(){const x=satDay();if(!SAT.token)return`<button class="card tap" onclick="satM()">${I('steps')}<div style="flex:1"><div class="b">Poveži Apple Watch</div><p class="s mute">Koraci sa sata stižu sami</p></div>${I('chev')}</button>`;
+function satCard(){if(!SAT_ON)return'';const x=satDay();if(!SAT.token)return`<button class="card tap" onclick="satM()">${I('steps')}<div style="flex:1"><div class="b">Poveži Apple Watch</div><p class="s mute">Koraci sa sata stižu sami</p></div>${I('chev')}</button>`;
  return`<div class="card stack"><div class="between"><h3>Sa sata danas</h3><button class="btn sm ghost" onclick="satM()">Postavke</button></div>${x?`<div class="grid2">${satRows(x).map(([l,v,u])=>`<div class="card flat" style="padding:12px"><div class="xs mute">${l}</div><div class="big" style="font-size:30px">${l=='San'?v:Math.round(+v).toLocaleString('hr-HR')} <span class="xs mute">${u}</span></div></div>`).join('')}</div>`:`<p class="s mute">${SAT.err||'Danas još nema podataka. Pokreni prečac na iPhoneu.'}</p>`}</div>`}
 {const old=homeView;homeView=function(){return old().replace('<div class="stack">','<div class="stack">'+satCard())}}
 function satStat(){const e=$('#satst');if(!e)return;const x=satDay();e.innerHTML=x?`<b style="color:var(--ok)">Radi. Stiglo: ${satRows(x).map(r=>(r[0]=='HRV'?'HRV':r[0].toLowerCase())+' '+(r[0]=='San'?r[1]:Math.round(+r[1]).toLocaleString('hr-HR'))).join(', ')}.</b>`:esc(SAT.err||'Čekam prve podatke…')}
