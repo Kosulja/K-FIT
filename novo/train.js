@@ -18,6 +18,10 @@ function weekItems(mon=monday(),L=LOGS,prog=PROG){const D=prog.days||[],mvd=(L.f
   if(!x&&open.length){x=open.sort((a,b)=>Math.abs(pd(a.date)-pd(r.day))-Math.abs(pd(b.date)-pd(r.day)))[0];const freed=x.date;x.date=r.day;x.moved=true;
    const other=items.find(y=>y!==x&&y.date==r.day&&!y.done&&y.day.id!=id);if(other&&freed>=T&&freed>r.day){other.date=freed;other.moved=true}}
   if(x)x.done=true;else{const day=(prog.days||[]).find(d=>d.id==id)||{id,name:r.data.name};items.push({k:r.day+'|'+id+'|x',day,orig:r.day,date:r.day,done:true,extra:true})}});
+ /* kasnio je pa je taj dan odradio trening s ranijeg datuma: neodrađeni trening ide na sljedeći slobodan planirani dan
+    (osim ako ga je sam tamo stavio ili je za taj dan planirao oba) */
+ items.filter(x=>x.date&&!x.done&&!mv[x.k]&&items.some(y=>y.done&&!y.extra&&y.date==x.date&&y.orig!=x.date)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{
+  const to=items.filter(y=>!y.extra).map(y=>y.orig).filter(d=>d>x.date&&!items.some(y=>y.date==d)).sort()[0];if(to){x.date=to;x.moved=true}});
  return items}
 function todayPlan(){const t=today(),D=PROG.days||[],done=byKind('workout').find(r=>r.day==t);if(done)return{done};
  if(D.some(d=>(d.wd||[]).length)||planOf(monday())){const W=weekItems(),it=W.find(x=>x.date==t&&!x.done),nx=W.filter(x=>x.date&&x.date>t&&!x.done).sort((a,b)=>a.date.localeCompare(b.date))[0];return it?{day:it.day,moved:it.moved,k:it.k,tm:it.tm}:{next:nx}}
