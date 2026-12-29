@@ -35,18 +35,18 @@ export class Player {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.r.setPixelRatio(Math.min(2, devicePixelRatio));
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0x0f1012, 4, 9);
+    this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(30, 1, .1, 30);
-    this.scene.add(new THREE.HemisphereLight(0xdfe7ef, 0x202428, 1.6));
+    this.scene.add(new THREE.HemisphereLight(0xf3e7d6, 0x2a1a18, 1.5));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 3); this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9fe8e0, 1.1); rim.position.set(-3, 2, -2.5); this.scene.add(rim);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; this.scene.add(floor);
-    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(.5, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35 }));
+    const rim = new THREE.DirectionalLight(0xd0485a, 1.6); rim.position.set(-3, 2, -2.5); this.scene.add(rim);
+    const fl = new THREE.Mesh(new THREE.RingGeometry(.92, .93, 96), new THREE.MeshBasicMaterial({ color: 0xE5D2BA, transparent: true, opacity: .12 }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = .001; this.scene.add(fl);
+    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(.55, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45 }));
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = .002; this.scene.add(this.shadow);
     this.props = new THREE.Group(); this.scene.add(this.props);
     this.yaw = rad(62); this.pitch = rad(8); this.dist = 3.7; this.center = new V3(0, .85, 0);
-    this.accent = new THREE.Color('#4fd1c5'); this.badc = new THREE.Color('#ff6b5e'); this.base = new THREE.Color('#c9ced4');
+    this.accent = new THREE.Color('#c8202f'); this.badc = new THREE.Color('#ff7a2a'); this.base = new THREE.Color('#d6c9bc');
     this._drag(canvas);
   }
   _drag(c) {
@@ -145,8 +145,8 @@ export class Player {
 }
 
 /* oprema */
-const MET = () => new THREE.MeshStandardMaterial({ color: 0x9aa1a9, metalness: .8, roughness: .35 });
-const PLATE = () => new THREE.MeshStandardMaterial({ color: 0x23262b, metalness: .2, roughness: .55 });
+const MET = () => new THREE.MeshStandardMaterial({ color: 0xb9b2aa, metalness: .8, roughness: .35 });
+const PLATE = () => new THREE.MeshStandardMaterial({ color: 0x3a1015, metalness: .25, roughness: .5 });
 export function barbell() {
   const g = new THREE.Group();
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, 2.1, 16), MET()); bar.rotation.z = Math.PI / 2; g.add(bar);
@@ -157,7 +157,7 @@ export function barbell() {
   return g;
 }
 export function bench() {
-  const g = new THREE.Group(), pad = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: .8 }), fr = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .6, metalness: .4 });
+  const g = new THREE.Group(), pad = new THREE.MeshStandardMaterial({ color: 0x2a201d, roughness: .8 }), fr = new THREE.MeshStandardMaterial({ color: 0x141110, roughness: .6, metalness: .4 });
   const top = new THREE.Mesh(new THREE.BoxGeometry(.3, .08, 1.15), pad); top.position.set(0, .43, -.12); g.add(top);
   for (const z of [-.6, .35]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .39, .06), fr); l.position.set(0, .195, z); g.add(l); }
   for (const s of [-1, 1]) { const u = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.15, .05), fr); u.position.set(s * .55, .575, -.5); g.add(u);

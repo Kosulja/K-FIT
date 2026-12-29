@@ -1,121 +1,110 @@
-<!doctype html>
-<html lang="hr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0e10">
-<title>K-FIT · prikaz pokreta (prototip)</title>
-<link rel="stylesheet" href="../fonts/fonts.css">
+<!DOCTYPE html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vježbe, pokret po pokret | K-FIT</title>
+<meta name="theme-color" content="#0c0a09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23551319'/%3E%3Cg fill='%23E5D2BA' transform='translate(15 18) scale(.25)'%3E%3Cpath d='M22 0H53L45 37 7 72Z'/%3E%3Cpath d='M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z'/%3E%3Cpath d='M55 37 95 0H137L94 37Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{--bg:#0d0e10;--card:#17181b;--line:#2a2c30;--ink:#eef0f2;--mute:#9a9ea6;--acc:#4fd1c5;--bad:#ff6b5e;--body:#5b6068;--far:#3b3f45}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Hanken Grotesk',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-.brand{font-family:Michroma,sans-serif;letter-spacing:.18em;font-size:15px}.brand b{color:var(--acc);font-weight:400}
-h1{font-family:Amiri,serif;font-style:italic;font-weight:400;font-size:34px;line-height:1.05;margin:14px 0 4px}
-.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
-.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
-.seg button{flex:1;min-width:0;border:0;background:none;color:var(--mute);font:600 14px/1 inherit;padding:11px 6px;border-radius:10px;cursor:pointer}
-.seg button.on{background:#24262a;color:var(--ink)}
-.stage{position:relative;margin-top:12px;background:radial-gradient(120% 90% at 50% 100%,#1b1d21,#121316 70%);border:1px solid var(--line);border-radius:20px;overflow:hidden;aspect-ratio:1/1}
-.stage svg{display:block;width:100%;height:100%}
-.tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgb(79 209 197/.14);color:var(--acc)}
-.tag.bad{background:rgb(255 107 94/.15);color:var(--bad)}
-.phase{position:absolute;right:12px;top:12px;font-size:12px;color:var(--mute)}
-.ctl{display:flex;gap:8px;margin-top:10px;align-items:center}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px/1 inherit;padding:12px 14px;border-radius:12px;cursor:pointer;min-height:44px}
-.btn.on{border-color:var(--acc);color:var(--acc)}
-.btn.badon{border-color:var(--bad);color:var(--bad)}
-input[type=range]{flex:1;accent-color:var(--acc)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
-.card h3{margin:0 0 8px;font-size:15px}
-.card ul{margin:0;padding-left:18px;color:#cfd3d8;font-size:15px}.card li{margin:4px 0}
-.mus{display:flex;flex-wrap:wrap;gap:6px}.mus span{font-size:13px;padding:5px 10px;border-radius:999px;background:#202226;color:#cfd3d8}
-.mus span i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px}
-.hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:var(--mute);pointer-events:none;transition:opacity .4s}
-.note{color:var(--mute);font-size:12.5px;margin-top:14px}
-@media (prefers-reduced-motion:reduce){.stage{animation:none}}
-</style></head>
-<body><main>
-<div class="brand">K<b>-</b>FIT</div>
-<h1>Kako se izvodi</h1>
-<p class="sub">Prototip 3D prikaza: okreni tijelo, uspori, pogledaj grešku.</p>
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 400; src:url(../3d/fonts/barlow-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 400; src:url(../3d/fonts/barlow-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 500; src:url(../3d/fonts/barlow-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 500; src:url(../3d/fonts/barlow-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 600; src:url(../3d/fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-display: swap; font-weight: 700; src:url(../3d/fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-display: swap; font-weight: 700; src:url(../3d/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-display: swap; font-weight: 400; src:url(../3d/fonts/instrument-serif-latin-ext-400-italic.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-display: swap; font-weight: 400; src:url(../3d/fonts/instrument-serif-latin-400-italic.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+:root{--bg:#0c0a09;--krem:#E5D2BA;--bordo:#a3222f;--hi:#bb2c3a;--ink:#f7f3ee;--mut:#a8998b;--line:rgba(229,210,186,.14)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Barlow,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--krem);outline-offset:3px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:4;background:var(--bg);padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}header .nz{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;color:var(--krem)}
+header .wm{height:22px;color:var(--krem);display:block}
+header a{color:var(--mut);text-decoration:none;font-size:15px;padding:10px 0}
+h1{font:700 clamp(46px,11vw,88px)/.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:26px 0 12px}
+h1 em{font:italic 400 .92em/1 "Instrument Serif",serif;text-transform:none;color:var(--krem)}
+.lead{margin:0 0 24px;color:#d8cfc3;max-width:44ch;font-size:17px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.flt button{min-height:44px;padding:0 17px;border:1px solid var(--line);border-radius:99px;font-weight:500;font-size:15px;color:#d8cfc3}
+.flt button[aria-pressed=true]{background:var(--bordo);border-color:var(--bordo);color:#f7ecdd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:70px}
+.card{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(80% 60% at 50% 45%,rgba(168,48,60,.17),transparent),#110e0c;transition:border-color .2s}
+.card svg{display:block;width:100%;aspect-ratio:1}
+.card span{display:block;padding:2px 14px 15px}
+.card b{display:block;font:700 21px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.card small{color:var(--mut);font-size:14px}
+@media(hover:hover){.card:hover{border-color:rgba(229,210,186,.5)}}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card b{font-size:26px}.card span{padding:2px 20px 20px}}
+@media(min-width:1040px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.det{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.d-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(var(--bg) 70%,transparent)}
+.ic{width:46px;height:46px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;flex:none}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.d-top .sp{flex:1}
+.d-in{max-width:1100px;margin:0 auto;padding:0 20px 50px}
+.d-in h2{font:700 clamp(38px,10vw,66px)/.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:4px 0 4px}
+.work{margin:0;color:var(--krem);font-size:16px}
+.stage{position:relative;background:radial-gradient(50% 50% at 50% 50%,rgba(168,48,60,.22),transparent)}
+.stage svg{display:block;width:100%;height:min(46svh,100vw)}
+.ctl{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+.ctl .ic{background:var(--bordo);border-color:var(--bordo)}
+.ctl .ic svg{fill:currentColor;stroke:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:44px;background:none;margin:0;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--hi) var(--v,0%),rgba(229,210,186,.18) var(--v,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(229,210,186,.18)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--hi)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--krem);margin-top:-9px}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--krem)}
+.steps{list-style:none;margin:0 0 20px;padding:0}
+.steps button{display:grid;grid-template-columns:82px 1fr;gap:12px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);color:var(--mut);transition:color .25s}
+.steps span{font-size:14px;padding-top:3px}
+.steps b{display:block;font-weight:600;font-size:18px;line-height:1.25}
+.steps .on{color:#d8cfc3}.steps .on b{color:var(--ink)}.steps .on span{color:#ea7480}
+.err{margin:0;padding:16px 18px;border-radius:14px;background:#1a1311}
+.err b{display:block;color:var(--krem);font-weight:600;margin-bottom:3px}
+@media(min-width:900px){
+ .d-body{display:grid;grid-template-columns:1.25fr 1fr;column-gap:56px;align-items:center}
+ .stage svg{height:min(66vh,560px)}.steps span{font-size:15px}.steps b{font-size:20px}
+}
+header .hb,.cta .hb{background:var(--bordo);color:#f7ecdd;font-weight:600;font-size:15px;padding:0 18px;min-height:44px;border-radius:99px;display:inline-flex;align-items:center;text-decoration:none}
+header .hb:hover,.cta .hb:hover{background:var(--hi)}
+.cta{border-top:1px solid var(--line);padding:56px 0 84px}.cta h2{margin:0 0 14px;font:700 clamp(38px,9vw,60px)/.98 "Barlow Condensed",sans-serif;text-transform:uppercase;max-width:15ch}.cta h2 em{display:block;font:italic 400 .84em/1.05 "Instrument Serif",serif;text-transform:none;color:var(--krem)}.cta p{margin:0 0 22px;font-size:17px;color:#d8cfc3;max-width:40ch}.cta .hb{min-height:50px;padding:0 26px;font-size:16px}
+header a{white-space:nowrap}@media (max-width:360px){header .wm{height:19px}header .nz{padding:0 10px}header a{font-size:14px!important}header .hb{padding:0 13px}}
 
-<div class="seg" id="exs"></div>
-<div class="stage"><canvas id="cv" aria-label="3D prikaz vježbe" style="width:100%;height:100%;display:block;touch-action:none"></canvas><span class="hint" id="hint">Povuci prstom za okretanje</span><span class="tag" id="tag">Pravilno</span><span class="phase" id="ph"></span></div>
-<div class="ctl">
- <button class="btn" id="play" aria-label="Pauza">❚❚</button>
- <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Položaj u pokretu">
- <button class="btn" id="spd">1×</button>
-</div>
-<div class="ctl"><div class="seg" id="sex" style="flex:1"><button class="on" data-s="male">Muško</button><button data-s="female">Žensko</button></div></div>
-<div class="ctl"><button class="btn on" id="good" style="flex:1">Pravilno</button><button class="btn" id="bad" style="flex:1">Česta greška</button></div>
-
-<div class="card"><h3 id="cuesT">Na što paziti</h3><ul id="cues"></ul></div>
-<div class="card"><h3>Mišići koji rade</h3><div class="mus" id="mus"></div></div>
-<p class="note">Svijetli dio tijela je mišić koji trenutno radi, jače u fazi podizanja. Pokreti su napisani kao naš kod. Modeli tijela: TalktoFit 3D Exercises (MIT licenca).</p>
-</main>
-<script type="module">
-import {Player,loadBody,dir,barbell,bench} from '../3d/igrac.js';import * as THREE from '../3d/three.module.min.js';
-const V=THREE.Vector3,lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-const pl=new Player(document.getElementById('cv'));
-const BAR=barbell(),BENCH=bench();pl.props.add(BAR);
-const feet=(w,z=-.03,y=.085)=>({L:new V(-w,y,z),R:new V(w,y,z)});
-/* ===== naši pokreti: poza(u) za u∈[0,1] ===== */
-const EX={
- cucanj:{name:'Čučanj',cam:{yaw:1.05,y:.92,d:4.6},tempo:[['spuštanje',1.6,0,1,.55],['dno',.25,1,1,.45],['podizanje',1.1,1,0,1],['vrh',.7,0,0,.15]],
-  mus:[['Prednja loža (kvadriceps)','quad'],['Stražnjica','glute'],['Stražnja loža','ham'],['Donja leđa (stabilizacija)','low']],
-  cues:['Stopala u širini ramena, cijelo stopalo na podu','Šipka cijelo vrijeme iznad sredine stopala','Prsa gore, leđa ravna','Koljena prate smjer prstiju','Spusti se dok bedra nisu barem paralelna s podom'],
-  bad:{title:'Greška: zaobljena leđa i prevelik pretklon',cues:['Prsa padaju prema naprijed','Donja leđa se zaobljuju na dnu','Teret prelazi na prste i donja leđa','Ispravak: lakša težina, prsa gore, zategni trbuh prije spuštanja'],mark:'low'},
-  pose(u,bad){const lean=lerp(3,bad?62:38,u),ch=bad?lerp(3,80,u):lean;
-   const p={root:new V(0,lerp(.895,bad?.56:.5,u),0),pelvis:dir(lean),chest:dir(ch),head:dir(bad?ch*.8:lean*.35),feet:feet(.17),knee:{L:new V(-.35,0,1),R:new V(.35,0,1)},hands:{L:new V(),R:new V()},dry:true};
-   for(let it=0;it<2;it++){pl.pose(p);const P=pl.b.P,bar=pl.at('chest',new V(0,P.head.y-.02,P.head.z-.1));p.root.z+=(.03-bar.z);p.bar=bar}
-   pl.pose(p);const P=pl.b.P;p.bar=pl.at('chest',new V(0,P.head.y-.02,P.head.z-.1));p.hands={L:p.bar.clone().add(new V(-.4,-.01,-.01)),R:p.bar.clone().add(new V(.4,-.01,-.01))};
-   p.elbow={L:new V(-.3,-1,-.5),R:new V(.3,-1,-.5)};p.dry=false;return p}},
- bench:{name:'Bench press',cam:{yaw:1.15,y:.6,d:4.4,p:.3,z:.05},props:'bench',tempo:[['spuštanje',1.5,0,1,.55],['prsa',.2,1,1,.45],['potisak',1.0,1,0,1],['vrh',.7,0,0,.15]],
-  mus:[['Prsa','chest'],['Triceps','tri'],['Prednje rame','delt']],
-  cues:['Lopatice stisnute i spuštene, lagani luk u leđima','Šipka se spušta na donji dio prsa','Laktovi oko 45° od tijela, ne u stranu','Stražnjica i stopala cijelo vrijeme na klupi i podu','Potisni gore i malo prema licu'],
-  bad:{title:'Greška: šipka na vrat i odizanje stražnjice',cues:['Šipka ide prema vratu umjesto na prsa','Stražnjica se odiže s klupe da bi se podigla veća težina','Rame je pod velikim opterećenjem','Ispravak: šipka na donja prsa, stopala čvrsto na podu, manja težina'],mark:'glute'},
-  pose(u,bad){const lift=bad?Math.min(1,u*1.2)*.12:0;
-   const p={root:new V(0,.58+lift,.3),pelvis:dir(-90+(bad?u*14:0)),chest:dir(-95),head:dir(-90),feet:feet(.3,.6),knee:{L:new V(-.4,1,.2),R:new V(.4,1,.2)},hands:{L:new V(),R:new V()},dry:true};
-   pl.pose(p);const S=pl.at('chest',pl.b.P.upperR),C=pl.at('chest',new V(0,1.3,.2));
-   const top=new V(0,S.y+.6,S.z+.02),bot=bad?new V(0,C.y+.09,S.z-.04):new V(0,C.y+.08,S.z+.1),k=u;
-   p.bar=new V(0,lerp(top.y,bot.y,k),lerp(top.z,bot.z,k));p.hands={L:p.bar.clone().add(new V(-.42,0,0)),R:p.bar.clone().add(new V(.42,0,0))};
-   const fl=bad?.9:.45;p.elbow={L:new V(-1,-fl,.5),R:new V(1,-fl,.5)};p.dry=false;return p}},
- veslanje:{name:'Veslanje u pretklonu',cam:{yaw:1.3,y:.8,d:4.3},tempo:[['povlačenje',.9,0,1,1],['stisak',.3,1,1,.8],['spuštanje',1.4,1,0,.55],['istezanje',.5,0,0,.2]],
-  mus:[['Široki leđni','lat'],['Sredina leđa','mid'],['Biceps','bic'],['Stražnje rame','rdelt']],
-  cues:['Pretklon oko 45°, leđa ravna, koljena lagano savijena','Šipku povuci prema donjem dijelu trbuha','Na vrhu stisni lopatice','Trup miruje, rade samo ruke i leđa','Spuštaj polako do ispruženih ruku'],
-  bad:{title:'Greška: zamah trupom',cues:['Trup se diže da bi se šipka „izbacila” gore','Leđa rade manje, a donja leđa trpe','Pokret je brz i bez kontrole','Ispravak: lakša težina, trup miran, kontrolirano spuštanje'],mark:'low'},
-  pose(u,bad){const lean=bad?lerp(58,22,ease(u)):58;
-   const p={root:new V(0,.82,-.17),pelvis:dir(lean),chest:dir(lean+4),head:dir(lean*.55),feet:feet(.15),knee:{L:new V(-.2,0,1),R:new V(.2,0,1)},hands:{L:new V(),R:new V()},dry:true};
-   pl.pose(p);const S=pl.at('chest',pl.b.P.upperR),bel=pl.at('pelvis',new V(0,1.0,.2));
-   const hang=new V(0,S.y-.64,S.z+.06),k=u;p.bar=new V(0,lerp(hang.y,bel.y,k),lerp(hang.z,bel.z+.02,k));
-   p.hands={L:p.bar.clone().add(new V(-.27,0,0)),R:p.bar.clone().add(new V(.27,0,0))};p.elbow={L:new V(-.25,.2,-1),R:new V(.25,.2,-1)};p.dry=false;return p}}
-};
-/* ===== upravljanje ===== */
-let cur='cucanj',bad=false,playing=true,speed=1,T=0,last=performance.now(),sex='male',bodies={},DBG=false;
-const $=id=>document.getElementById(id);
-const total=ex=>ex.tempo.reduce((s,x)=>s+x[1],0);
-function at(ex,t){let x=t%total(ex);for(const [nm,d,u0,u1,act] of ex.tempo){if(x<=d){const k=d?x/d:1;return{u:lerp(u0,u1,ease(k)),act,nm}}x-=d}const z=ex.tempo[0];return{u:z[2],act:z[4],nm:z[0]}}
-function setCam(ex){if(!pl.userTurned)pl.yaw=ex.cam.yaw;pl.pitch=ex.cam.p??.12;pl.center.set(0,ex.cam.y,ex.cam.z||0);pl.dist=ex.cam.d}
-function ui(){const ex=EX[cur];$('exs').innerHTML=Object.entries(EX).map(([k,v])=>`<button class="${k==cur?'on':''}" data-k="${k}">${v.name}</button>`).join('');
- $('exs').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;T=0;pl.userTurned=false;ui()});
- $('tag').textContent=bad?'Česta greška':'Pravilno';$('tag').className='tag'+(bad?' bad':'');
- $('good').className='btn'+(bad?'':' on');$('bad').className='btn'+(bad?' badon':'');
- $('cuesT').textContent=bad?ex.bad.title:'Na što paziti';$('cues').innerHTML=(bad?ex.bad.cues:ex.cues).map(c=>`<li>${c}</li>`).join('');
- $('mus').innerHTML=ex.mus.map(m=>`<span><i></i>${m[0]}</span>`).join('');
- if(ex.props=='bench'){if(!BENCH.parent)pl.props.add(BENCH)}else if(BENCH.parent)pl.props.remove(BENCH);setCam(ex)}
-function show(ex,u,act){const p=ex.pose(u,bad);p.act={};ex.mus.forEach((m,i)=>p.act[m[1]]=(i?.55:.85)*(.35+.65*act));if(bad){p.bad={[ex.bad.mark]:.4+.5*u}}
- pl.pose(p);BAR.position.copy(p.bar);pl.shadow.position.x=0;pl.shadow.position.z=ex.props=='bench'?0:.0;pl.render()}
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!DBG&&pl.b){if(playing)T+=dt*speed;const ex=EX[cur],s=at(ex,T);show(ex,s.u,s.act);$('ph').textContent=s.nm;
- if(playing)$('scrub').value=Math.round((T%total(ex))/total(ex)*1000)}requestAnimationFrame(frame)}
-async function useSex(s){sex=s;$('sex').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));bodies[s]??=await loadBody('../3d',s);pl.setBody(bodies[s])}
-$('sex').querySelectorAll('button').forEach(b=>b.onclick=()=>useSex(b.dataset.s));
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pauza':'Pokreni')};
-$('spd').onclick=()=>{speed=speed==1?.5:speed==.5?.25:1;$('spd').textContent=(speed==1?'1':speed==.5?'0,5':'0,25')+'×'};
-$('scrub').oninput=e=>{playing=false;$('play').textContent='▶';T=e.target.value/1000*total(EX[cur])};
-$('good').onclick=()=>{bad=false;ui()};$('bad').onclick=()=>{bad=true;T=0;ui()};
-$('cv').addEventListener('pointerdown',()=>$('hint').style.opacity=0,{once:true});
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)speed=.5;
-ui();await useSex('male');requestAnimationFrame(frame);
-window.__d=(k,u,b,s)=>{DBG=true;cur=k;bad=b;ui();show(EX[k],u,1);window.ok=1};window.ready=1;
-</script>
+.b3{position:absolute;top:10px;right:10px;font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;padding:6px 9px;border-radius:99px;background:var(--bordo);color:#f7ecdd}
+.card{position:relative}
+.mode{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:99px;margin:12px 0 0}
+.mode button{min-height:38px;padding:0 16px;border-radius:99px;font-weight:600;font-size:15px;color:var(--mut)}
+.mode button[aria-pressed=true]{background:var(--bordo);color:#f7ecdd}
+.stage canvas{display:block;width:100%;height:min(52svh,100vw);touch-action:none}
+.tg{position:absolute;left:12px;top:12px;font-weight:600;font-size:13px;padding:6px 11px;border-radius:99px;background:rgba(229,210,186,.1);color:var(--krem)}
+.tg.bad{background:rgba(255,122,60,.16);color:#ffa274}
+.hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:var(--mut);pointer-events:none;transition:opacity .4s}
+.sx{display:inline-flex;gap:4px;margin-left:auto}
+.sx button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;color:var(--mut)}
+.sx button[aria-pressed=true]{border-color:var(--krem);color:var(--krem)}
+.spd{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:99px;font-weight:600;font-size:14px;color:var(--krem);flex:none}
+.err .sh{display:inline-flex;align-items:center;margin-top:12px;min-height:42px;padding:0 16px;border-radius:99px;border:1px solid rgba(255,122,60,.5);color:#ffa274;font-weight:600;font-size:15px}
+.err .sh[aria-pressed=true]{background:rgba(255,122,60,.16)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.src{color:var(--mut);font-size:12.5px;margin:18px 0 0}
+</style></head><body>
+<div class="wrap">
+<header style="padding-top:calc(12px + env(safe-area-inset-top))"><a href="./" aria-label="K-FIT, aplikacija"><svg class="wm" viewBox="0 0 415 108" role="img" aria-label="K-FIT" fill="currentColor"><path d="M22 0H53L45 37 7 72Z"/><path d="M5 83 48 44H74L106 108H69L51 69 35 84 30 108H0Z"/><path d="M55 37 95 0H137L94 37Z"/><path d="M96 44H159L154 67H107Z"/><path d="M179 0H266L260 26H205L202 44H247L242 68H197L189 108H157Z"/><path d="M275 0H307L285 108H253Z"/><path d="M317 0H415L409 26H376L359 108H327L344 26H311Z"/></svg></a><a class="nz" href="./">← Aplikacija</a></header>
+<main><h1>Vježbe. <em>Pokret po pokret.</em></h1>
+<p class="lead">Dodirni vježbu i pogledaj na što paziti, od namještanja do zadnjeg centimetra. Vježbe s oznakom 3D možeš okretati i vidjeti najčešću grešku.</p>
+<div class="flt" role="group" aria-label="Skupina vježbi"></div><div class="grid"></div></main></div>
+<div class="det" role="dialog" aria-modal="true" aria-labelledby="dn" hidden>
+<div class="d-top" style="padding-top:calc(10px + env(safe-area-inset-top))"><button class="ic" id="cl" aria-label="Natrag na sve vježbe"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><i class="sp"></i><button class="ic" id="pv" aria-label="Prethodna vježba"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="nx" aria-label="Sljedeća vježba"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="d-in"><div class="d-body"><div><h2 id="dn"></h2><p class="work" id="dw"></p>
+<div class="mode" id="mode" role="group" aria-label="Prikaz" hidden><button type="button" data-m="2d" aria-pressed="true">Crtež</button><button type="button" data-m="3d" aria-pressed="false">3D</button></div>
+<div class="stage" id="stage"></div>
+<div class="ctl"><button class="ic" id="pl" aria-label="Pauziraj"></button><input type="range" id="rg" min="0" max="1000" value="0" aria-label="Pomiči pokret rukom"><button class="spd" id="spd" type="button" aria-label="Brzina">1×</button></div>
+<div class="ctl" id="sxw" hidden><span style="color:var(--mut);font-size:14px">Tijelo</span><div class="sx" id="sx"><button type="button" data-s="male" aria-pressed="true">Muško</button><button type="button" data-s="female" aria-pressed="false">Žensko</button></div></div></div>
+<div><ol class="steps" id="st"></ol><div class="err"><b>Najčešća greška</b><span id="de"></span><br><button type="button" class="sh" id="sh" aria-pressed="false" hidden>Pokaži grešku u 3D</button></div>
+<p class="src" id="src" hidden>3D modeli tijela: TalktoFit 3D Exercises, MIT licenca. Pokreti i prikaz: K-FIT.</p></div></div></div></div>
+<script src="../3d/figura.js"></script>
+<script type="module" src="../3d/vjezbe.js"></script>
 </body></html>
