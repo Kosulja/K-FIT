@@ -47,8 +47,12 @@ function bars7(kind,field,goal,col,L=LOGS){const ds7=[...Array(7)].map((_,i)=>ad
  return `<div style="display:flex;gap:6px;align-items:flex-end;height:90px">${ds7.map((d,i)=>`<div style="flex:1;display:grid;gap:4px;justify-items:center;height:100%;align-content:end"><div style="width:100%;max-width:28px;height:${Math.max(3,v[i]/mx*64)}px;border-radius:6px;background:${goal&&v[i]>=goal?col:`color-mix(in srgb,${col} 45%,var(--soft))`}" title="${v[i].toLocaleString('hr-HR')}"></div><span class="xs mute">${WD[wdi(d)][0]}</span></div>`).join('')}</div>`}
 
 /* ============ MAPA MIŠIĆA ============ */
-function muscleVol(ws){const v={};ws.forEach(w=>(w.data.ex||[]).forEach(e=>{if(e.type=='cardio')return;const n=(e.sets||[]).filter(s=>s.r!==''&&s.r!=null||s.t).length;(e.mus||[]).forEach(m=>v[m]=(v[m]||0)+n);(e.mus2||[]).forEach(m=>v[m]=(v[m]||0)+n*.5)}));return v}
-function planVol(day){const v={};(day.ex||[]).forEach(e=>{if(e.type=='cardio')return;const n=+e.s||1;(e.mus||[]).forEach(m=>v[m]=(v[m]||0)+n);(e.mus2||[]).forEach(m=>v[m]=(v[m]||0)+n*.5)});return v}
+/* pomoćni mišići: kod vježbi za noge gornji dio tijela samo drži teret (npr. ramena kod goblet čučnja),
+   pa se ne broji kao rad mišića. Isto za podlaktice kod svih vježbi osim onih za podlaktice. */
+const LEGM=['quadriceps','hamstrings','glutes','calves','adductors','abductors'],UPM=['shoulders','chest','biceps','triceps','forearms','traps','lats','middle back','neck'];
+const mus2Of=e=>{const p=e.mus||[],legs=p.some(m=>LEGM.includes(m));return(e.mus2||[]).filter(m=>!(legs&&UPM.includes(m))&&!(m=='forearms'&&!p.includes('forearms')))};
+function muscleVol(ws){const v={};ws.forEach(w=>(w.data.ex||[]).forEach(e=>{if(e.type=='cardio')return;const n=(e.sets||[]).filter(s=>s.r!==''&&s.r!=null||s.t).length;(e.mus||[]).forEach(m=>v[m]=(v[m]||0)+n);mus2Of(e).forEach(m=>v[m]=(v[m]||0)+n*.5)}));return v}
+function planVol(day){const v={};(day.ex||[]).forEach(e=>{if(e.type=='cardio')return;const n=+e.s||1;(e.mus||[]).forEach(m=>v[m]=(v[m]||0)+n);mus2Of(e).forEach(m=>v[m]=(v[m]||0)+n*.5)});return v}
 const BMAP={chest:['chest'],shoulders:['deltoids'],biceps:['biceps'],triceps:['triceps'],forearms:['forearm'],abdominals:['abs','obliques'],traps:['trapezius'],lats:['lats'],'middle back':['mid','trapezius'],'lower back':['lower-back'],glutes:['gluteal'],quadriceps:['quadriceps'],hamstrings:['hamstring'],adductors:['adductors'],abductors:['gluteal'],calves:['calves','tibialis'],neck:['neck']};
 const BNEU=new Set(['head','hair','hands','feet','ankles','knees']),BVB={mf:'0 0 724 1448',mb:'724 0 724 1448',ff:'-50 -40 734 1538',fb:'756 0 774 1448'};
 function bodyMap(V,fig,o={}){const g=fig=='f'?'f':'m',mx=Math.max(o.ref||6,...Object.values(V)),L={},who={};
