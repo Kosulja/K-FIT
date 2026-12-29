@@ -85,48 +85,82 @@ const EX={
    const W=P(lerp(hang.x,belly.x,u),lerp(hang.y,belly.y,u));return{A,K,H,S,curve:0,hand:W,elbowS:-1,bar:W,plate:.15,toe:P(L.foot*.75,0),heel:P(-L.foot*.25,0),swing:bad?u:0}}}
 };
 
-/* ======= crtanje ======= */
+/* ======= crtanje: tijelo od zaobljenih, suženih dijelova ======= */
 const svg=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
 const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
 const F=p=>`${p.x.toFixed(4)},${(-p.y).toFixed(4)}`;
-function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
-const BODY='#5b6068',FAR='#3b3f45',ACC='#4fd1c5',BAD='#ff6b5e';
-function seg(g,a,b,w,c){g.appendChild(mk('line',{x1:a.x,y1:-a.y,x2:b.x,y2:-b.y,stroke:c,'stroke-width':w,'stroke-linecap':'round'}))}
+function mix(a,b,t){t=Math.max(0,Math.min(1,t));const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+const SKIN='#727780',SKIN2='#80858e',FAR='#454950',OUT='#101114',ACC='#4fd1c5',BAD='#ff6b5e';
+const sub=(a,b)=>P(a.x-b.x,a.y-b.y),mul=(a,k)=>P(a.x*k,a.y*k),nrm=a=>{const l=Math.hypot(a.x,a.y)||1;return P(a.x/l,a.y/l)},perp=a=>P(-a.y,a.x),at2=(a,b,t)=>P(lerp(a.x,b.x,t),lerp(a.y,b.y,t));
+/* glatka zatvorena krivulja kroz točke */
+function blob(pts){let d='';const n=pts.length;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],m=at2(a,b,.5);d+=(i?'':`M${F(at2(pts[n-1],a,.5))}`)+` Q${F(a)} ${F(m)}`}return d+'Z'}
+/* ud: profil polumjera duž kosti [[t,r],...] -> glatki oblik */
+function limb(g,a,b,prof,fill,stroke=true){const ax=sub(b,a),n=perp(nrm(ax)),L1=[],L2=[];for(const [t,r] of prof){const c=add(a,mul(ax,t));L1.push(add(c,mul(n,r)));L2.push(add(c,mul(n,-r)))}
+ const ca=prof[0][1],cb=prof[prof.length-1][1],u=nrm(ax);const pts=[add(a,mul(u,-ca*.9)),...L1,add(b,mul(u,cb*.9)),...L2.reverse()];
+ g.appendChild(mk('path',{d:blob(pts),fill,stroke:stroke?OUT:'none','stroke-width':.009,'stroke-linejoin':'round'}))}
+/* mišić: istaknuti dio uda, pomaknut prema prednjoj (s=+1) ili stražnjoj (s=-1) strani */
+function musc(g,a,b,t0,t1,r,side,col,frontN){const ax=sub(b,a),n=frontN||perp(nrm(ax));const A1=add(at2(a,b,t0),mul(n,side*r*.45)),B1=add(at2(a,b,t1),mul(n,side*r*.45));limb(g,A1,B1,[[0,r*.35],[.5,r*.7],[1,r*.35]],col,false)}
+const PROF={thigh:[[0,.088],[.25,.082],[.6,.068],[1,.052]],shin:[[0,.05],[.28,.056],[.7,.04],[1,.033]],upper:[[0,.052],[.35,.05],[1,.04]],fore:[[0,.042],[.3,.044],[1,.028]]};
+function torsoShape(H,S,fs,curve,bulge){const ax=sub(S,H),u=nrm(ax),len=Math.hypot(ax.x,ax.y);let f=perp(u);f=mul(f,-fs);// prednja strana
+ // [t, naprijed, natrag]
+ const prof=[[-.06,.08,.1],[.08,.1,.135],[.28,.1,.11],[.5,.098,.088+curve*.3],[.72,.125+bulge,.1],[.9,.11,.1],[1.06,.06,.075]];
+ const ctr=t=>add(add(H,mul(ax,t)),mul(f,-curve*Math.sin(Math.PI*Math.max(0,Math.min(1,t)))));
+ const fr=prof.map(([t,a])=>add(ctr(t),mul(f,a))),bk=prof.map(([t,,b])=>add(ctr(t),mul(f,-b))).reverse();
+ return{d:blob([...fr,...bk]),f,u,len,ctr}}
+const footD=A=>blob([add(A,P(-.08,.0)),add(A,P(-.085,.07)),add(A,P(.05,.075)),add(A,P(.17,.035)),add(A,P(.235,.02)),add(A,P(.23,-.002))]);
 function draw(ex,u,act,bad){svg.innerHTML='';const p=ex.pose(u,bad),g=mk('g',{});svg.appendChild(g);
- const on=k=>ex.mus.some(m=>m[1]==k),glow=k=>on(k)?mix(BODY,ACC,.25+.75*act):BODY;
- // pod i sjena
- g.appendChild(mk('line',{x1:-1.2,y1:0,x2:1.2,y2:0,stroke:'#2a2c30','stroke-width':.012}));
- g.appendChild(mk('ellipse',{cx:p.lying?-.1:.02,cy:.012,rx:p.lying?.75:.32,ry:.03,fill:'#000',opacity:.35}));
- if(p.bench){g.appendChild(mk('rect',{x:-.62,y:-.47,width:.95,height:.08,rx:.02,fill:'#26292d'}));seg(g,P(-.5,0),P(-.5,.39),.05,'#202226');seg(g,P(.2,0),P(.2,.39),.05,'#202226');
-  seg(g,P(.3,0),P(.3,1.2),.035,'#1c1e21');seg(g,P(.3,1.06),P(.22,1.06),.03,'#1c1e21')}
- const {A,K,H,S}=p,toe=p.toe,heel=p.heel;
- // daljnja ruka i noga (tamnije, malo pomaknute)
- const off=P(.025,.012);const UA=p.ua||L.upper;let Ef=ik(add(S,off),add(p.hand,off),UA,L.fore,p.elbowS);if(p.down){const e2=ik(add(S,off),add(p.hand,off),UA,L.fore,-p.elbowS);if(e2.y<Ef.y)Ef=e2}
- seg(g,add(S,off),Ef,.085,FAR);seg(g,Ef,add(p.hand,off),.07,FAR);
- const Kf=add(K,P(-.02,0));seg(g,add(A,P(-.02,0)),Kf,.1,FAR);seg(g,Kf,add(H,P(-.02,0)),.13,FAR);
- // noga
- seg(g,heel,toe,.07,BODY);seg(g,A,K,.11,on('quad')?mix(BODY,ACC,.12+.25*act):BODY);
- const thighC=on('quad')?glow('quad'):BODY;seg(g,K,H,.15,thighC);
- if(on('glute'))g.appendChild(mk('circle',{cx:H.x-.04,cy:-(H.y),r:.085,fill:glow('glute')}));
- // trup (zakrivljen kod greške)
- const mid=P((H.x+S.x)/2,(H.y+S.y)/2),nx=-(S.y-H.y),ny=S.x-H.x,nl=Math.hypot(nx,ny)||1,c=p.curve||0,ctrl=P(mid.x-nx/nl*c*-1,mid.y-ny/nl*c*-1);
- const torsoCol=p.swing?mix(BODY,BAD,.5*p.swing):BODY;
- g.appendChild(mk('path',{d:`M${F(H)} Q${F(ctrl)} ${F(S)}`,fill:'none',stroke:torsoCol,'stroke-width':.2,'stroke-linecap':'round'}));
- if(on('low')||p.lowbad){const lb=P(lerp(H.x,S.x,.28),lerp(H.y,S.y,.28));g.appendChild(mk('circle',{cx:lb.x,cy:-lb.y,r:.075,fill:p.lowbad?mix(BODY,BAD,.3+.7*p.lowbad):mix(BODY,ACC,.1+.35*act)}))}
- if(p.hipbad)g.appendChild(mk('circle',{cx:H.x,cy:-H.y,r:.09,fill:mix(BODY,BAD,.35+.65*p.hipbad)}));
- if(on('chest')){const ch=P(lerp(H.x,S.x,.72),lerp(H.y,S.y,.72)+.07);g.appendChild(mk('ellipse',{cx:ch.x,cy:-ch.y,rx:.13,ry:.05,fill:glow('chest')}))}
- if(on('lat')||on('mid')){const t=P(S.x-H.x,S.y-H.y),k=1/Math.hypot(t.x,t.y),up=P(-t.y*k,t.x*k);const a=add(P(lerp(H.x,S.x,.35),lerp(H.y,S.y,.35)),P(up.x*.07,up.y*.07)),b=add(P(lerp(H.x,S.x,.9),lerp(H.y,S.y,.9)),P(up.x*.06,up.y*.06));seg(g,a,b,.09,glow('lat'))}
+ const on=k=>ex.mus.some(m=>m[1]==k),A2=mix(SKIN,ACC,.35+.65*act),gl=k=>on(k)?A2:null;
+ const fs=p.lying?-1:1;
+ // pod, sjena, oprema
+ g.appendChild(mk('line',{x1:-1.2,y1:0,x2:1.2,y2:0,stroke:'#2a2c30','stroke-width':.01}));
+ g.appendChild(mk('ellipse',{cx:p.lying?-.15:.02,cy:.008,rx:p.lying?.7:.3,ry:.025,fill:'#000',opacity:.4}));
+ if(p.bench){g.appendChild(mk('rect',{x:-.66,y:-.47,width:1.0,height:.075,rx:.03,fill:'#2b2e33'}));
+  for(const x of [-.52,.22])g.appendChild(mk('rect',{x:x-.025,y:-.395,width:.05,height:.395,fill:'#1d1f22'}));
+  g.appendChild(mk('rect',{x:.33,y:-1.2,width:.035,height:1.2,fill:'#1b1d20'}));g.appendChild(mk('rect',{x:.24,y:-1.07,width:.12,height:.03,rx:.01,fill:'#1b1d20'}))}
+ const {A,K,H,S}=p;
+ // šipka iza tijela (daljnji kraj) – samo tanka linija
+ // daljnja ruka i noga
+ const UA=p.ua||L.upper,off=P(-.02,.01);
+ const ikE=(s,w)=>{let e=ik(s,w,UA,L.fore,p.elbowS);if(p.down){const e2=ik(s,w,UA,L.fore,-p.elbowS);if(e2.y<e.y)e=e2}return e};
+ const Sf=add(S,off),Wf=add(p.hand,off),Ef=ikE(Sf,Wf);
+ const Af=add(A,P(-.03,0)),Hf=add(H,P(-.025,0)),Kf=ik(Hf,Af,L.thigh,L.shin,p.kneeS||1);
+ limb(g,Kf,Af,PROF.shin,FAR);limb(g,Hf,Kf,PROF.thigh,FAR);
+ g.appendChild(mk('path',{d:footD(Af),fill:FAR}));
+ limb(g,Sf,Ef,PROF.upper,FAR);limb(g,Ef,Wf,PROF.fore,FAR);
+ // bliža noga
+ g.appendChild(mk('path',{d:footD(A),fill:SKIN,stroke:OUT,'stroke-width':.009}));
+ limb(g,K,A,PROF.shin,SKIN);
+ // trup
+ const T=torsoShape(H,S,fs,p.curve||0,on('chest')?.01:0);
+ g.appendChild(mk('path',{d:T.d,fill:p.swing?mix(SKIN,BAD,.55*p.swing):SKIN,stroke:OUT,'stroke-width':.009}));
+ const tp=(t,o)=>add(T.ctr(t),mul(T.f,o));
+ if(on('glute'))g.appendChild(mk('ellipse',{cx:tp(.06,-.07).x,cy:-tp(.06,-.07).y,rx:.075,ry:.06,fill:A2,opacity:.95}));
+ if(on('low')||p.lowbad){const c=tp(.35,-.06);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.06,ry:.05,transform:`rotate(${-Math.atan2(T.u.y,T.u.x)*180/Math.PI} ${c.x} ${-c.y})`,fill:p.lowbad?mix(SKIN,BAD,.3+.7*p.lowbad):mix(SKIN,ACC,.15+.4*act)}))}
+ if(on('chest')){const c=tp(.74,.075);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.1,ry:.055,transform:`rotate(${-Math.atan2(T.u.y,T.u.x)*180/Math.PI} ${c.x} ${-c.y})`,fill:A2}))}
+ if(on('lat')){limb(g,tp(.38,-.06),tp(.82,-.075),[[0,.018],[.55,.04],[1,.025]],A2,false)}
+ if(on('mid')){const c=tp(.9,-.07);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.05,ry:.035,fill:mix(SKIN,ACC,.25+.6*act)}))}
+ // bliže bedro (preko trupa, kao u profilu)
+ limb(g,H,K,PROF.thigh,SKIN);
+ if(on('quad'))musc(g,H,K,.15,.92,.08,fs*(H.x<K.x?-1:1)*-1,A2);
+ if(p.hipbad)g.appendChild(mk('circle',{cx:H.x,cy:-H.y,r:.08,fill:mix(SKIN,BAD,.35+.65*p.hipbad)}));
  // vrat i glava
- const td=P(S.x-H.x,S.y-H.y),tk=1/Math.hypot(td.x,td.y),Nk=add(S,P(td.x*tk*L.neck,td.y*tk*L.neck));const look=p.lying?P(0,0):P(.03,0);
- const Hd=add(Nk,P(td.x*tk*L.head+look.x,td.y*tk*L.head));seg(g,S,Nk,.08,BODY);g.appendChild(mk('circle',{cx:Hd.x,cy:-Hd.y,r:L.head,fill:BODY}));
- // šipka (pločica sa strane)
- g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:p.plate,fill:'#1f2124','fill-opacity':.55,stroke:'#8b9098','stroke-opacity':.6,'stroke-width':.018}));
- g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.03,fill:'#8b9098'}));
+ const Nk=add(S,mul(T.u,.05)),hc=add(add(S,mul(T.u,.17)),mul(T.f,.02));
+ limb(g,add(S,mul(T.u,-.02)),add(Nk,mul(T.u,.06)),[[0,.045],[1,.04]],SKIN);
+ const ang=-Math.atan2(T.u.y,T.u.x)*180/Math.PI+90;
+ g.appendChild(mk('ellipse',{cx:hc.x,cy:-hc.y,rx:.088,ry:.108,transform:`rotate(${ang} ${hc.x} ${-hc.y})`,fill:SKIN2,stroke:OUT,'stroke-width':.009}));
+ const nose=add(hc,mul(T.f,.09));g.appendChild(mk('circle',{cx:nose.x,cy:-nose.y,r:.018,fill:SKIN2}));
+ // šipka: bliži kraj s pločom
+ g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.16,fill:'#1a1c1f','fill-opacity':.5,stroke:'#9aa0a8','stroke-opacity':.55,'stroke-width':.016}));
+ g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.11,fill:'none',stroke:'#9aa0a8','stroke-opacity':.25,'stroke-width':.01}));
+ g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.025,fill:'#b8bdc4'}));
  // bliža ruka
- let E=ik(S,p.hand,UA,L.fore,p.elbowS);if(p.down){const E2=ik(S,p.hand,UA,L.fore,-p.elbowS);if(E2.y<E.y)E=E2}
- if(on('delt')||on('rdelt'))g.appendChild(mk('circle',{cx:S.x,cy:-S.y,r:.07,fill:glow(on('delt')?'delt':'rdelt')}));
- seg(g,S,E,.095,on('tri')?glow('tri'):on('bic')?glow('bic'):BODY);seg(g,E,p.hand,.075,BODY);
- g.appendChild(mk('circle',{cx:p.hand.x,cy:-p.hand.y,r:.04,fill:BODY}));
+ const E=ikE(S,p.hand);
+ {const dc=add(S,mul(T.u,-.035));g.appendChild(mk('circle',{cx:dc.x,cy:-dc.y,r:.062,fill:(on('delt')||on('rdelt'))?A2:SKIN,stroke:OUT,'stroke-width':.009}))}
+ limb(g,S,E,PROF.upper,SKIN);
+ if(on('tri'))musc(g,S,E,.12,.85,.05,-1,A2,mul(T.f,-1).x!==undefined?null:null);
+ if(on('bic'))musc(g,S,E,.15,.85,.05,1,A2);
+ limb(g,E,p.hand,PROF.fore,SKIN);
+ g.appendChild(mk('circle',{cx:p.hand.x,cy:-p.hand.y,r:.036,fill:SKIN2,stroke:OUT,'stroke-width':.008}));
 }
 
 /* ======= upravljanje ======= */
