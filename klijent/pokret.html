@@ -30,157 +30,92 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .card ul{margin:0;padding-left:18px;color:#cfd3d8;font-size:15px}.card li{margin:4px 0}
 .mus{display:flex;flex-wrap:wrap;gap:6px}.mus span{font-size:13px;padding:5px 10px;border-radius:999px;background:#202226;color:#cfd3d8}
 .mus span i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px}
+.hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:var(--mute);pointer-events:none;transition:opacity .4s}
 .note{color:var(--mute);font-size:12.5px;margin-top:14px}
 @media (prefers-reduced-motion:reduce){.stage{animation:none}}
 </style></head>
 <body><main>
 <div class="brand">K<b>-</b>FIT</div>
 <h1>Kako se izvodi</h1>
-<p class="sub">Prototip prikaza pokreta: naša figura, naš stil, bez videa.</p>
+<p class="sub">Prototip 3D prikaza: okreni tijelo, uspori, pogledaj grešku.</p>
 
 <div class="seg" id="exs"></div>
-<div class="stage"><svg id="svg" viewBox="-1 -2.02 2 2.12" aria-label="Animacija vježbe"></svg><span class="tag" id="tag">Pravilno</span><span class="phase" id="ph"></span></div>
+<div class="stage"><canvas id="cv" aria-label="3D prikaz vježbe" style="width:100%;height:100%;display:block;touch-action:none"></canvas><span class="hint" id="hint">Povuci prstom za okretanje</span><span class="tag" id="tag">Pravilno</span><span class="phase" id="ph"></span></div>
 <div class="ctl">
  <button class="btn" id="play" aria-label="Pauza">❚❚</button>
  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Položaj u pokretu">
  <button class="btn" id="spd">1×</button>
 </div>
+<div class="ctl"><div class="seg" id="sex" style="flex:1"><button class="on" data-s="male">Muško</button><button data-s="female">Žensko</button></div></div>
 <div class="ctl"><button class="btn on" id="good" style="flex:1">Pravilno</button><button class="btn" id="bad" style="flex:1">Česta greška</button></div>
 
 <div class="card"><h3 id="cuesT">Na što paziti</h3><ul id="cues"></ul></div>
 <div class="card"><h3>Mišići koji rade</h3><div class="mus" id="mus"></div></div>
-<p class="note">Svijetli dio tijela je mišić koji trenutno radi. Jače svijetli u fazi podizanja. Figura je crtana kodom, svaka vježba je nekoliko kilobajta i radi bez interneta.</p>
+<p class="note">Svijetli dio tijela je mišić koji trenutno radi, jače u fazi podizanja. Pokreti su napisani kao naš kod. Modeli tijela: TalktoFit 3D Exercises (MIT licenca).</p>
 </main>
-<script>
-/* ======= jednostavan 2D kostur (pogled iz profila), sve mjere u metrima, y prema gore ======= */
-const L={shin:.44,thigh:.45,torso:.52,neck:.07,head:.105,upper:.31,fore:.29,foot:.24};
-const D=Math.PI/180,P=(x,y)=>({x,y}),add=(a,b)=>P(a.x+b.x,a.y+b.y),dirv=(deg,len)=>P(Math.sin(deg*D)*len,Math.cos(deg*D)*len),lerp=(a,b,t)=>a+(b-a)*t;
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-/* dvo-zglobna inverzna kinematika: rame/kuk S, šaka/stopalo W, smjer savijanja s=+1/-1 */
-function ik(S,W,a,b,s){const dx=W.x-S.x,dy=W.y-S.y;let d=Math.hypot(dx,dy);d=Math.min(d,a+b-1e-4);const ang=Math.atan2(dy,dx),c=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))));const t=ang+s*c;return P(S.x+Math.cos(t)*a,S.y+Math.sin(t)*a)}
-
-/* ======= vježbe: poza(u) za u∈[0,1] (0 = početak, 1 = kraj pokreta), tempo, mišići, upute, greška ======= */
+<script type="module">
+import {Player,loadBody,dir,barbell,bench} from '../3d/igrac.js';import * as THREE from '../3d/three.module.min.js';
+const V=THREE.Vector3,lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const pl=new Player(document.getElementById('cv'));
+const BAR=barbell(),BENCH=bench();pl.props.add(BAR);
+const feet=(w,z=-.03,y=.085)=>({L:new V(-w,y,z),R:new V(w,y,z)});
+/* ===== naši pokreti: poza(u) za u∈[0,1] ===== */
 const EX={
- cucanj:{name:'Čučanj',tempo:[['spuštanje',1.6,0,1,.55],['dno',.25,1,1,.4],['podizanje',1.1,1,0,1],['vrh',.6,0,0,.15]],
-  mus:[['Prednja loža (kvadriceps)','quad'],['Stražnjica','glute'],['Donja leđa (stabilizacija)','low']],
+ cucanj:{name:'Čučanj',cam:{yaw:1.05,y:.92,d:4.6},tempo:[['spuštanje',1.6,0,1,.55],['dno',.25,1,1,.45],['podizanje',1.1,1,0,1],['vrh',.7,0,0,.15]],
+  mus:[['Prednja loža (kvadriceps)','quad'],['Stražnjica','glute'],['Stražnja loža','ham'],['Donja leđa (stabilizacija)','low']],
   cues:['Stopala u širini ramena, cijelo stopalo na podu','Šipka cijelo vrijeme iznad sredine stopala','Prsa gore, leđa ravna','Koljena prate smjer prstiju','Spusti se dok bedra nisu barem paralelna s podom'],
-  bad:{title:'Greška: zaobljena leđa i prevelik pretklon',cues:['Prsa padaju prema naprijed','Donja leđa se zaobljuju na dnu','Teret prelazi na prste i donja leđa','Ispravak: lakša težina, prsa gore, zategni trbuh prije spuštanja']},
-  pose(u,bad){const sh=lerp(0,36,u),th=lerp(2,96,u),to=lerp(4,bad?72:46,u),curve=bad?u*.09:0;
-   const A=P(0,0),K=add(A,dirv(sh,L.shin)),H=add(K,dirv(-th,L.thigh)),S=add(H,dirv(to,L.torso));
-   const back=P(-Math.cos(to*D)*.06,Math.sin(to*D)*.06),bar=add(S,back);
-   const W=add(bar,P(.02,-.02));return{A,K,H,S,curve,hand:W,elbowS:-1,down:true,bar,plate:.15,toe:P(L.foot*.75,0),heel:P(-L.foot*.25,0),lowbad:bad?u:0}}},
- bench:{name:'Bench press',tempo:[['spuštanje',1.5,0,1,.55],['prsa',.2,1,1,.45],['potisak',1.0,1,0,1],['vrh',.7,0,0,.15]],
+  bad:{title:'Greška: zaobljena leđa i prevelik pretklon',cues:['Prsa padaju prema naprijed','Donja leđa se zaobljuju na dnu','Teret prelazi na prste i donja leđa','Ispravak: lakša težina, prsa gore, zategni trbuh prije spuštanja'],mark:'low'},
+  pose(u,bad){const lean=lerp(3,bad?62:38,u),ch=bad?lerp(3,80,u):lean;
+   const p={root:new V(0,lerp(.895,bad?.56:.5,u),0),pelvis:dir(lean),chest:dir(ch),head:dir(bad?ch*.8:lean*.35),feet:feet(.17),knee:{L:new V(-.35,0,1),R:new V(.35,0,1)},hands:{L:new V(),R:new V()},dry:true};
+   for(let it=0;it<2;it++){pl.pose(p);const P=pl.b.P,bar=pl.at('chest',new V(0,P.head.y-.02,P.head.z-.1));p.root.z+=(.03-bar.z);p.bar=bar}
+   pl.pose(p);const P=pl.b.P;p.bar=pl.at('chest',new V(0,P.head.y-.02,P.head.z-.1));p.hands={L:p.bar.clone().add(new V(-.4,-.01,-.01)),R:p.bar.clone().add(new V(.4,-.01,-.01))};
+   p.elbow={L:new V(-.3,-1,-.5),R:new V(.3,-1,-.5)};p.dry=false;return p}},
+ bench:{name:'Bench press',cam:{yaw:1.15,y:.6,d:4.4,p:.3,z:.05},props:'bench',tempo:[['spuštanje',1.5,0,1,.55],['prsa',.2,1,1,.45],['potisak',1.0,1,0,1],['vrh',.7,0,0,.15]],
   mus:[['Prsa','chest'],['Triceps','tri'],['Prednje rame','delt']],
   cues:['Lopatice stisnute i spuštene, lagani luk u leđima','Šipka se spušta na donji dio prsa','Laktovi oko 45° od tijela, ne u stranu','Stražnjica i stopala cijelo vrijeme na klupi i podu','Potisni gore i malo prema licu'],
-  bad:{title:'Greška: šipka na vrat i odizanje stražnjice',cues:['Šipka ide prema vratu umjesto na prsa','Stražnjica se odiže s klupe da bi se podigla veća težina','Rame je pod velikim opterećenjem','Ispravak: šipka na donja prsa, stopala čvrsto na podu, manja težina']},
-  pose(u,bad){const by=.46,H0=P(-.36,by+.1),S=P(.16,by+.12),lift=bad?Math.sin(Math.min(1,u)*Math.PI/2)*.1:0,H=P(H0.x,H0.y+lift);
-   const A=P(-.62,0),K=ik(H,A,L.thigh,L.shin,1),top=P(S.x+.0,S.y+.59),bot=bad?P(S.x+.14,S.y+.17):P(S.x-.06,S.y+.16),W=P(lerp(top.x,bot.x,u),lerp(top.y,bot.y,u));
-   return{A,K,H,S,curve:0,ua:lerp(.31,.2,u),hand:W,elbowS:-1,down:true,bar:W,plate:.15,bench:true,lying:true,toe:P(-.62+L.foot*.7,0),heel:P(-.62-L.foot*.3,0),hipbad:bad?u:0}}},
- veslanje:{name:'Veslanje u pretklonu',tempo:[['povlačenje',.9,0,1,1],['stisak',.3,1,1,.8],['spuštanje',1.4,1,0,.55],['istezanje',.5,0,0,.2]],
+  bad:{title:'Greška: šipka na vrat i odizanje stražnjice',cues:['Šipka ide prema vratu umjesto na prsa','Stražnjica se odiže s klupe da bi se podigla veća težina','Rame je pod velikim opterećenjem','Ispravak: šipka na donja prsa, stopala čvrsto na podu, manja težina'],mark:'glute'},
+  pose(u,bad){const lift=bad?Math.min(1,u*1.2)*.12:0;
+   const p={root:new V(0,.58+lift,.3),pelvis:dir(-90+(bad?u*14:0)),chest:dir(-95),head:dir(-90),feet:feet(.3,.6),knee:{L:new V(-.4,1,.2),R:new V(.4,1,.2)},hands:{L:new V(),R:new V()},dry:true};
+   pl.pose(p);const S=pl.at('chest',pl.b.P.upperR),C=pl.at('chest',new V(0,1.3,.2));
+   const top=new V(0,S.y+.6,S.z+.02),bot=bad?new V(0,C.y+.09,S.z-.04):new V(0,C.y+.08,S.z+.1),k=u;
+   p.bar=new V(0,lerp(top.y,bot.y,k),lerp(top.z,bot.z,k));p.hands={L:p.bar.clone().add(new V(-.42,0,0)),R:p.bar.clone().add(new V(.42,0,0))};
+   const fl=bad?.9:.45;p.elbow={L:new V(-1,-fl,.5),R:new V(1,-fl,.5)};p.dry=false;return p}},
+ veslanje:{name:'Veslanje u pretklonu',cam:{yaw:1.3,y:.8,d:4.3},tempo:[['povlačenje',.9,0,1,1],['stisak',.3,1,1,.8],['spuštanje',1.4,1,0,.55],['istezanje',.5,0,0,.2]],
   mus:[['Široki leđni','lat'],['Sredina leđa','mid'],['Biceps','bic'],['Stražnje rame','rdelt']],
   cues:['Pretklon oko 45°, leđa ravna, koljena lagano savijena','Šipku povuci prema donjem dijelu trbuha','Na vrhu stisni lopatice','Trup miruje, rade samo ruke i leđa','Spuštaj polako do ispruženih ruku'],
-  bad:{title:'Greška: zamah trupom',cues:['Trup se diže da bi se šipka „izbacila” gore','Leđa rade manje, a donja leđa trpe','Pokret je brz i bez kontrole','Ispravak: lakša težina, trup miran, kontrolirano spuštanje']},
-  pose(u,bad){const sh=14,th=28,to=bad?lerp(62,24,ease(u)):62;const A=P(0,0),K=add(A,dirv(sh,L.shin)),H=add(K,dirv(-th,L.thigh)),S=add(H,dirv(to,L.torso));
-   const hang=P(S.x+.03,S.y-.58),tdir=P(Math.sin(to*D),Math.cos(to*D)),front=P(Math.cos(to*D),-Math.sin(to*D)),belly=add(add(H,P(tdir.x*.2,tdir.y*.2)),P(front.x*.13,front.y*.13));
-   const W=P(lerp(hang.x,belly.x,u),lerp(hang.y,belly.y,u));return{A,K,H,S,curve:0,hand:W,elbowS:-1,bar:W,plate:.15,toe:P(L.foot*.75,0),heel:P(-L.foot*.25,0),swing:bad?u:0}}}
+  bad:{title:'Greška: zamah trupom',cues:['Trup se diže da bi se šipka „izbacila” gore','Leđa rade manje, a donja leđa trpe','Pokret je brz i bez kontrole','Ispravak: lakša težina, trup miran, kontrolirano spuštanje'],mark:'low'},
+  pose(u,bad){const lean=bad?lerp(58,22,ease(u)):58;
+   const p={root:new V(0,.82,-.17),pelvis:dir(lean),chest:dir(lean+4),head:dir(lean*.55),feet:feet(.15),knee:{L:new V(-.2,0,1),R:new V(.2,0,1)},hands:{L:new V(),R:new V()},dry:true};
+   pl.pose(p);const S=pl.at('chest',pl.b.P.upperR),bel=pl.at('pelvis',new V(0,1.0,.2));
+   const hang=new V(0,S.y-.64,S.z+.06),k=u;p.bar=new V(0,lerp(hang.y,bel.y,k),lerp(hang.z,bel.z+.02,k));
+   p.hands={L:p.bar.clone().add(new V(-.27,0,0)),R:p.bar.clone().add(new V(.27,0,0))};p.elbow={L:new V(-.25,.2,-1),R:new V(.25,.2,-1)};p.dry=false;return p}}
 };
-
-/* ======= crtanje: tijelo od zaobljenih, suženih dijelova ======= */
-const svg=document.getElementById('svg'),NS='http://www.w3.org/2000/svg';
-const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-const F=p=>`${p.x.toFixed(4)},${(-p.y).toFixed(4)}`;
-function mix(a,b,t){t=Math.max(0,Math.min(1,t));const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
-const SKIN='#727780',SKIN2='#80858e',FAR='#454950',OUT='#101114',ACC='#4fd1c5',BAD='#ff6b5e';
-const sub=(a,b)=>P(a.x-b.x,a.y-b.y),mul=(a,k)=>P(a.x*k,a.y*k),nrm=a=>{const l=Math.hypot(a.x,a.y)||1;return P(a.x/l,a.y/l)},perp=a=>P(-a.y,a.x),at2=(a,b,t)=>P(lerp(a.x,b.x,t),lerp(a.y,b.y,t));
-/* glatka zatvorena krivulja kroz točke */
-function blob(pts){let d='';const n=pts.length;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],m=at2(a,b,.5);d+=(i?'':`M${F(at2(pts[n-1],a,.5))}`)+` Q${F(a)} ${F(m)}`}return d+'Z'}
-/* ud: profil polumjera duž kosti [[t,r],...] -> glatki oblik */
-function limb(g,a,b,prof,fill,stroke=true){const ax=sub(b,a),n=perp(nrm(ax)),L1=[],L2=[];for(const [t,r] of prof){const c=add(a,mul(ax,t));L1.push(add(c,mul(n,r)));L2.push(add(c,mul(n,-r)))}
- const ca=prof[0][1],cb=prof[prof.length-1][1],u=nrm(ax);const pts=[add(a,mul(u,-ca*.9)),...L1,add(b,mul(u,cb*.9)),...L2.reverse()];
- g.appendChild(mk('path',{d:blob(pts),fill,stroke:stroke?OUT:'none','stroke-width':.009,'stroke-linejoin':'round'}))}
-/* mišić: istaknuti dio uda, pomaknut prema prednjoj (s=+1) ili stražnjoj (s=-1) strani */
-function musc(g,a,b,t0,t1,r,side,col,frontN){const ax=sub(b,a),n=frontN||perp(nrm(ax));const A1=add(at2(a,b,t0),mul(n,side*r*.45)),B1=add(at2(a,b,t1),mul(n,side*r*.45));limb(g,A1,B1,[[0,r*.35],[.5,r*.7],[1,r*.35]],col,false)}
-const PROF={thigh:[[0,.088],[.25,.082],[.6,.068],[1,.052]],shin:[[0,.05],[.28,.056],[.7,.04],[1,.033]],upper:[[0,.052],[.35,.05],[1,.04]],fore:[[0,.042],[.3,.044],[1,.028]]};
-function torsoShape(H,S,fs,curve,bulge){const ax=sub(S,H),u=nrm(ax),len=Math.hypot(ax.x,ax.y);let f=perp(u);f=mul(f,-fs);// prednja strana
- // [t, naprijed, natrag]
- const prof=[[-.06,.08,.1],[.08,.1,.135],[.28,.1,.11],[.5,.098,.088+curve*.3],[.72,.125+bulge,.1],[.9,.11,.1],[1.06,.06,.075]];
- const ctr=t=>add(add(H,mul(ax,t)),mul(f,-curve*Math.sin(Math.PI*Math.max(0,Math.min(1,t)))));
- const fr=prof.map(([t,a])=>add(ctr(t),mul(f,a))),bk=prof.map(([t,,b])=>add(ctr(t),mul(f,-b))).reverse();
- return{d:blob([...fr,...bk]),f,u,len,ctr}}
-const footD=A=>blob([add(A,P(-.08,.0)),add(A,P(-.085,.07)),add(A,P(.05,.075)),add(A,P(.17,.035)),add(A,P(.235,.02)),add(A,P(.23,-.002))]);
-function draw(ex,u,act,bad){svg.innerHTML='';const p=ex.pose(u,bad),g=mk('g',{});svg.appendChild(g);
- const on=k=>ex.mus.some(m=>m[1]==k),A2=mix(SKIN,ACC,.35+.65*act),gl=k=>on(k)?A2:null;
- const fs=p.lying?-1:1;
- // pod, sjena, oprema
- g.appendChild(mk('line',{x1:-1.2,y1:0,x2:1.2,y2:0,stroke:'#2a2c30','stroke-width':.01}));
- g.appendChild(mk('ellipse',{cx:p.lying?-.15:.02,cy:.008,rx:p.lying?.7:.3,ry:.025,fill:'#000',opacity:.4}));
- if(p.bench){g.appendChild(mk('rect',{x:-.66,y:-.47,width:1.0,height:.075,rx:.03,fill:'#2b2e33'}));
-  for(const x of [-.52,.22])g.appendChild(mk('rect',{x:x-.025,y:-.395,width:.05,height:.395,fill:'#1d1f22'}));
-  g.appendChild(mk('rect',{x:.33,y:-1.2,width:.035,height:1.2,fill:'#1b1d20'}));g.appendChild(mk('rect',{x:.24,y:-1.07,width:.12,height:.03,rx:.01,fill:'#1b1d20'}))}
- const {A,K,H,S}=p;
- // šipka iza tijela (daljnji kraj) – samo tanka linija
- // daljnja ruka i noga
- const UA=p.ua||L.upper,off=P(-.02,.01);
- const ikE=(s,w)=>{let e=ik(s,w,UA,L.fore,p.elbowS);if(p.down){const e2=ik(s,w,UA,L.fore,-p.elbowS);if(e2.y<e.y)e=e2}return e};
- const Sf=add(S,off),Wf=add(p.hand,off),Ef=ikE(Sf,Wf);
- const Af=add(A,P(-.03,0)),Hf=add(H,P(-.025,0)),Kf=ik(Hf,Af,L.thigh,L.shin,p.kneeS||1);
- limb(g,Kf,Af,PROF.shin,FAR);limb(g,Hf,Kf,PROF.thigh,FAR);
- g.appendChild(mk('path',{d:footD(Af),fill:FAR}));
- limb(g,Sf,Ef,PROF.upper,FAR);limb(g,Ef,Wf,PROF.fore,FAR);
- // bliža noga
- g.appendChild(mk('path',{d:footD(A),fill:SKIN,stroke:OUT,'stroke-width':.009}));
- limb(g,K,A,PROF.shin,SKIN);
- // trup
- const T=torsoShape(H,S,fs,p.curve||0,on('chest')?.01:0);
- g.appendChild(mk('path',{d:T.d,fill:p.swing?mix(SKIN,BAD,.55*p.swing):SKIN,stroke:OUT,'stroke-width':.009}));
- const tp=(t,o)=>add(T.ctr(t),mul(T.f,o));
- if(on('glute'))g.appendChild(mk('ellipse',{cx:tp(.06,-.07).x,cy:-tp(.06,-.07).y,rx:.075,ry:.06,fill:A2,opacity:.95}));
- if(on('low')||p.lowbad){const c=tp(.35,-.06);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.06,ry:.05,transform:`rotate(${-Math.atan2(T.u.y,T.u.x)*180/Math.PI} ${c.x} ${-c.y})`,fill:p.lowbad?mix(SKIN,BAD,.3+.7*p.lowbad):mix(SKIN,ACC,.15+.4*act)}))}
- if(on('chest')){const c=tp(.74,.075);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.1,ry:.055,transform:`rotate(${-Math.atan2(T.u.y,T.u.x)*180/Math.PI} ${c.x} ${-c.y})`,fill:A2}))}
- if(on('lat')){limb(g,tp(.38,-.06),tp(.82,-.075),[[0,.018],[.55,.04],[1,.025]],A2,false)}
- if(on('mid')){const c=tp(.9,-.07);g.appendChild(mk('ellipse',{cx:c.x,cy:-c.y,rx:.05,ry:.035,fill:mix(SKIN,ACC,.25+.6*act)}))}
- // bliže bedro (preko trupa, kao u profilu)
- limb(g,H,K,PROF.thigh,SKIN);
- if(on('quad'))musc(g,H,K,.15,.92,.08,fs*(H.x<K.x?-1:1)*-1,A2);
- if(p.hipbad)g.appendChild(mk('circle',{cx:H.x,cy:-H.y,r:.08,fill:mix(SKIN,BAD,.35+.65*p.hipbad)}));
- // vrat i glava
- const Nk=add(S,mul(T.u,.05)),hc=add(add(S,mul(T.u,.17)),mul(T.f,.02));
- limb(g,add(S,mul(T.u,-.02)),add(Nk,mul(T.u,.06)),[[0,.045],[1,.04]],SKIN);
- const ang=-Math.atan2(T.u.y,T.u.x)*180/Math.PI+90;
- g.appendChild(mk('ellipse',{cx:hc.x,cy:-hc.y,rx:.088,ry:.108,transform:`rotate(${ang} ${hc.x} ${-hc.y})`,fill:SKIN2,stroke:OUT,'stroke-width':.009}));
- const nose=add(hc,mul(T.f,.09));g.appendChild(mk('circle',{cx:nose.x,cy:-nose.y,r:.018,fill:SKIN2}));
- // šipka: bliži kraj s pločom
- g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.16,fill:'#1a1c1f','fill-opacity':.5,stroke:'#9aa0a8','stroke-opacity':.55,'stroke-width':.016}));
- g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.11,fill:'none',stroke:'#9aa0a8','stroke-opacity':.25,'stroke-width':.01}));
- g.appendChild(mk('circle',{cx:p.bar.x,cy:-p.bar.y,r:.025,fill:'#b8bdc4'}));
- // bliža ruka
- const E=ikE(S,p.hand);
- {const dc=add(S,mul(T.u,-.035));g.appendChild(mk('circle',{cx:dc.x,cy:-dc.y,r:.062,fill:(on('delt')||on('rdelt'))?A2:SKIN,stroke:OUT,'stroke-width':.009}))}
- limb(g,S,E,PROF.upper,SKIN);
- if(on('tri'))musc(g,S,E,.12,.85,.05,-1,A2,mul(T.f,-1).x!==undefined?null:null);
- if(on('bic'))musc(g,S,E,.15,.85,.05,1,A2);
- limb(g,E,p.hand,PROF.fore,SKIN);
- g.appendChild(mk('circle',{cx:p.hand.x,cy:-p.hand.y,r:.036,fill:SKIN2,stroke:OUT,'stroke-width':.008}));
-}
-
-/* ======= upravljanje ======= */
-let cur='cucanj',bad=false,playing=true,speed=1,T=0,last=performance.now();
+/* ===== upravljanje ===== */
+let cur='cucanj',bad=false,playing=true,speed=1,T=0,last=performance.now(),sex='male',bodies={},DBG=false;
 const $=id=>document.getElementById(id);
-function total(ex){return ex.tempo.reduce((s,x)=>s+x[1],0)}
+const total=ex=>ex.tempo.reduce((s,x)=>s+x[1],0);
 function at(ex,t){let x=t%total(ex);for(const [nm,d,u0,u1,act] of ex.tempo){if(x<=d){const k=d?x/d:1;return{u:lerp(u0,u1,ease(k)),act,nm}}x-=d}const z=ex.tempo[0];return{u:z[2],act:z[4],nm:z[0]}}
+function setCam(ex){if(!pl.userTurned)pl.yaw=ex.cam.yaw;pl.pitch=ex.cam.p??.12;pl.center.set(0,ex.cam.y,ex.cam.z||0);pl.dist=ex.cam.d}
 function ui(){const ex=EX[cur];$('exs').innerHTML=Object.entries(EX).map(([k,v])=>`<button class="${k==cur?'on':''}" data-k="${k}">${v.name}</button>`).join('');
- $('exs').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;T=0;ui()});
+ $('exs').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;T=0;pl.userTurned=false;ui()});
  $('tag').textContent=bad?'Česta greška':'Pravilno';$('tag').className='tag'+(bad?' bad':'');
  $('good').className='btn'+(bad?'':' on');$('bad').className='btn'+(bad?' badon':'');
  $('cuesT').textContent=bad?ex.bad.title:'Na što paziti';$('cues').innerHTML=(bad?ex.bad.cues:ex.cues).map(c=>`<li>${c}</li>`).join('');
- $('mus').innerHTML=ex.mus.map(m=>`<span><i></i>${m[0]}</span>`).join('')}
-let DBG=false;function frame(now){if(DBG)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(playing)T+=dt*speed;const ex=EX[cur],s=at(ex,T);draw(ex,s.u,s.act,bad);$('ph').textContent=s.nm;
- if(playing)$('scrub').value=Math.round((T%total(ex))/total(ex)*1000);requestAnimationFrame(frame)}
+ $('mus').innerHTML=ex.mus.map(m=>`<span><i></i>${m[0]}</span>`).join('');
+ if(ex.props=='bench'){if(!BENCH.parent)pl.props.add(BENCH)}else if(BENCH.parent)pl.props.remove(BENCH);setCam(ex)}
+function show(ex,u,act){const p=ex.pose(u,bad);p.act={};ex.mus.forEach((m,i)=>p.act[m[1]]=(i?.55:.85)*(.35+.65*act));if(bad){p.bad={[ex.bad.mark]:.4+.5*u}}
+ pl.pose(p);BAR.position.copy(p.bar);pl.shadow.position.x=0;pl.shadow.position.z=ex.props=='bench'?0:.0;pl.render()}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!DBG&&pl.b){if(playing)T+=dt*speed;const ex=EX[cur],s=at(ex,T);show(ex,s.u,s.act);$('ph').textContent=s.nm;
+ if(playing)$('scrub').value=Math.round((T%total(ex))/total(ex)*1000)}requestAnimationFrame(frame)}
+async function useSex(s){sex=s;$('sex').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));bodies[s]??=await loadBody('../3d',s);pl.setBody(bodies[s])}
+$('sex').querySelectorAll('button').forEach(b=>b.onclick=()=>useSex(b.dataset.s));
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pauza':'Pokreni')};
 $('spd').onclick=()=>{speed=speed==1?.5:speed==.5?.25:1;$('spd').textContent=(speed==1?'1':speed==.5?'0,5':'0,25')+'×'};
 $('scrub').oninput=e=>{playing=false;$('play').textContent='▶';T=e.target.value/1000*total(EX[cur])};
 $('good').onclick=()=>{bad=false;ui()};$('bad').onclick=()=>{bad=true;T=0;ui()};
+$('cv').addEventListener('pointerdown',()=>$('hint').style.opacity=0,{once:true});
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)speed=.5;
-ui();requestAnimationFrame(frame);window.__d=(k,u,b)=>{DBG=true;playing=false;cur=k;ui();draw(EX[k],u,1,b)};
+ui();await useSex('male');requestAnimationFrame(frame);
+window.__d=(k,u,b,s)=>{DBG=true;cur=k;bad=b;ui();show(EX[k],u,1);window.ok=1};window.ready=1;
 </script>
 </body></html>
